@@ -16,3 +16,26 @@ This repository owns all machine learning work for Sri Lanka dengue forecasting 
 - Host public APIs for the web or mobile apps
 - Store citizen photos long-term (S3, accessed through the backend)
 - Own the shared API contract (see `dengue-shared`)
+
+## Scaffold status
+
+Folder layout and empty stubs are intentional. Implement training/inference here without changing other repos’ trees. Publish results only through `dengue-backend` `/internal/ml/*`.
+
+## Team ownership
+
+| GitHub | Role |
+|--------|------|
+| **ashmax77** | Sole primary owner of this repo |
+| **ssg1113** | Does not edit ML training code; consumes results via backend + web/mobile |
+
+Backend ML-side files: see `dengue-backend/README.md` (ashmax77). Org rules: `dengue-shared/CONTRIBUTING.md`.
+
+## Pinned contract
+
+Pin `dengue-shared` tag **`v0.1.0`** (or newer) for internal payload shapes and enums.
+
+## Local notes (later)
+
+- Put real datasets under `data/raw/` (gitignored); keep only tiny samples in `data/sample/` if needed.
+- Do not commit model weights under `models/`.
+- Copy env placeholders from `.env.example` when added; never commit secrets.
