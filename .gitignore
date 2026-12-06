@@ -8,9 +8,11 @@
 .env.*
 !.env.example
 
-# Python
+# Python / uv
 .venv/
 venv/
+# Keep uv.lock committed; ignore local tool caches only
+.uv/
 __pycache__/
 *.py[cod]
 .pytest_cache/

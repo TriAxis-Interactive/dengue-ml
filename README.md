@@ -34,8 +34,37 @@ Backend ML-side files: see `dengue-backend/README.md` (ashmax77). Org rules: `de
 
 Pin `dengue-shared` tag **`v0.1.0`** (or newer) for internal payload shapes and enums.
 
-## Local notes (later)
+## Python environment (uv — isolated to this repo)
+
+ML dependencies live **only** in `dengue-ml` via [uv](https://docs.astral.sh/uv/). The local `.venv/` is gitignored and does not affect `dengue-backend`, web, or mobile.
+
+```bash
+cd dengue-ml
+uv sync                 # create/update .venv from pyproject.toml + uv.lock
+uv add <package>        # add a runtime dependency
+uv add --dev <package>  # add a notebook/dev dependency
+```
+
+Run tools inside the project env:
+
+```bash
+uv run python -c "import pandas; print(pandas.__version__)"
+uv run --with jupyter jupyter lab   # notebooks; select kernel "Python (dengue-ml)"
+```
+
+One-time Jupyter kernel (already done if you followed setup once):
+
+```bash
+uv run ipython kernel install --user --name=dengue-ml --display-name="Python (dengue-ml)" --env VIRTUAL_ENV "$(pwd)/.venv"
+```
+
+On Windows PowerShell, use the absolute `.venv` path for `VIRTUAL_ENV` if `$(pwd)` is awkward.
+
+**Source of truth:** `pyproject.toml` + `uv.lock`. Prefer `uv add` over editing `requirements.txt`.
+
+## Local notes
 
 - Put real datasets under `data/raw/` (gitignored); keep only tiny samples in `data/sample/` if needed.
 - Do not commit model weights under `models/`.
 - Copy env placeholders from `.env.example` when added; never commit secrets.
+- Never install ML packages into the system Python or other repos’ envs for this work.
