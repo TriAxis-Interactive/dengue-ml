@@ -22,9 +22,14 @@ __pycache__/
 dist/
 build/
 
-# Data & model artifacts (do not commit)
-data/raw/
-data/processed/
+# Data & model artifacts (do not commit full extracts)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/sample/*
+!data/sample/.gitkeep
+!data/sample/weekly_cases_sample.csv
 models/*
 !models/.gitkeep
 
