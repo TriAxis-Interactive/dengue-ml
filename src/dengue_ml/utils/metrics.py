@@ -36,15 +36,27 @@ def mase(
 
     Scale = MAE of a seasonal naïve forecast on the training window
     (lag = seasonality; use 1 for ordinary naïve).
+
+    Seasonal differences are taken on the original time index: only pairs
+    (y_t, y_{t-m}) where both values are finite contribute to the scale.
     """
-    err = mae(y_true, y_pred)
-    yt = np.asarray(y_train, dtype=float)
-    yt = yt[np.isfinite(yt)]
     if seasonality < 1:
         raise ValueError("seasonality must be >= 1")
-    if len(yt) <= seasonality:
+
+    err = mae(y_true, y_pred)
+    yt = np.asarray(y_train, dtype=float)
+    # Need at least two seasonal cycles of length for a stable in-sample scale.
+    if len(yt) < 2 * seasonality:
         return float("nan")
-    scale = float(np.mean(np.abs(yt[seasonality:] - yt[:-seasonality])))
+
+    curr = yt[seasonality:]
+    prev = yt[:-seasonality]
+    pair_ok = np.isfinite(curr) & np.isfinite(prev)
+    # Require enough aligned pairs (at least one full season of diffs).
+    if int(pair_ok.sum()) < seasonality:
+        return float("nan")
+
+    scale = float(np.mean(np.abs(curr[pair_ok] - prev[pair_ok])))
     if scale == 0.0:
         return float("nan") if err != 0.0 else 0.0
     return float(err / scale)
