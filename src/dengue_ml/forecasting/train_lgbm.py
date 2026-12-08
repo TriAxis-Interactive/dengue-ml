@@ -134,7 +134,12 @@ def fit_direct_horizon_models(
         raise ValueError(f"Unknown target_mode: {target_mode!r}")
 
     base = _truncate_recent_weeks(train, max_train_weeks=max_train_weeks)
-    base = base.sort_values([group_col, "start_date"], kind="mergesort").copy()
+    # Reset index after sort so groupby.shift assigns by position, not stale labels.
+    base = (
+        base.sort_values([group_col, "start_date"], kind="mergesort")
+        .reset_index(drop=True)
+        .copy()
+    )
     models: dict[int, lgb.LGBMRegressor] = {}
 
     for h in range(1, horizon + 1):

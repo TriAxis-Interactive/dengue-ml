@@ -40,12 +40,17 @@ def add_case_lags(
     value_col: str = "cases",
 ) -> pd.DataFrame:
     """Add within-series case lags. Lag k at time t uses only y(t-k)."""
-    out = df.sort_values([group_col, "start_date"], kind="mergesort").copy()
+    # Reset index after sort so groupby.shift assigns by position, not stale labels.
+    out = (
+        df.sort_values([group_col, "start_date"], kind="mergesort")
+        .reset_index(drop=True)
+        .copy()
+    )
     for lag in lags:
         if lag < 1:
             raise ValueError(f"lag must be >= 1, got {lag}")
         out[f"cases_lag_{lag}"] = out.groupby(group_col, sort=False)[value_col].shift(lag)
-    return out.reset_index(drop=True)
+    return out
 
 
 def add_rolling_case_features(
@@ -58,7 +63,12 @@ def add_rolling_case_features(
     """
     Past-only rolling means/std ending at t-1 (shift 1 before rolling).
     """
-    out = df.sort_values([group_col, "start_date"], kind="mergesort").copy()
+    # Reset index after sort so groupby.transform assigns by position, not stale labels.
+    out = (
+        df.sort_values([group_col, "start_date"], kind="mergesort")
+        .reset_index(drop=True)
+        .copy()
+    )
     grouped = out.groupby(group_col, sort=False)[value_col]
     for window in windows:
         if window < 1:
@@ -69,7 +79,7 @@ def add_rolling_case_features(
         out[f"cases_roll_std_{window}"] = grouped.transform(
             lambda s: s.shift(1).rolling(window, min_periods=window).std(ddof=0)
         )
-    return out.reset_index(drop=True)
+    return out
 
 
 def add_change_and_outbreak_features(

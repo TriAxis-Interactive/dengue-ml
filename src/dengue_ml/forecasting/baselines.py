@@ -41,8 +41,13 @@ def add_baseline_forecasts(
     - pred_naive: lag-1
     - pred_seasonal_naive: lag-seasonality (default 52)
     """
-    out = df.sort_values([group_col, "start_date"], kind="mergesort").copy()
+    # Reset index after sort so groupby.shift assigns by position, not stale labels.
+    out = (
+        df.sort_values([group_col, "start_date"], kind="mergesort")
+        .reset_index(drop=True)
+        .copy()
+    )
     grouped = out.groupby(group_col, sort=False)[value_col]
     out["pred_naive"] = grouped.shift(1)
     out["pred_seasonal_naive"] = grouped.shift(seasonality)
-    return out.reset_index(drop=True)
+    return out
