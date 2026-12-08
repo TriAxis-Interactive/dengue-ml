@@ -30,6 +30,7 @@ data/processed/*
 data/sample/*
 !data/sample/.gitkeep
 !data/sample/weekly_cases_sample.csv
+!data/sample/baseline_vs_naive_comparison.csv
 models/*
 !models/.gitkeep
 
