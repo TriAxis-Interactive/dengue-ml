@@ -7,6 +7,7 @@ from .baselines import (
 from .evaluate import (
     evaluate_baselines_rolling_origin,
     evaluate_case_models_rolling_origin,
+    point_forecasts_for_unit,
     summarize_baseline_metrics,
     summarize_forecast_metrics,
 )
@@ -28,6 +29,7 @@ __all__ = [
     "fit_lgbm_on_cases",
     "make_lgbm_regressor",
     "naive_forecast_column",
+    "point_forecasts_for_unit",
     "predict_lgbm_cases",
     "seasonal_naive_forecast_column",
     "summarize_baseline_metrics",

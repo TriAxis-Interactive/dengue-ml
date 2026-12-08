@@ -215,3 +215,93 @@ def summarize_baseline_metrics(origin_metrics: pd.DataFrame) -> pd.DataFrame:
 
 # Alias for broader model comparisons (includes LightGBM).
 summarize_forecast_metrics = summarize_baseline_metrics
+
+
+def point_forecasts_for_unit(
+    df: pd.DataFrame,
+    rdhs_code: str,
+    *,
+    group_col: str = "rdhs_code",
+    value_col: str = "cases",
+    min_train: int = 104,
+    horizon: int = 4,
+    seasonality: int = DEFAULT_SEASONALITY,
+    origin_index: int | None = None,
+    models: Iterable[str] = SUPPORTED_MODELS,
+    lgbm_params: dict | None = None,
+) -> pd.DataFrame:
+    """
+    Return actual vs predicted case counts for one RDHS unit and one origin.
+
+    Each row is one forecast week in the horizon window:
+    actual_cases plus pred_<model> columns (regression point forecasts).
+
+    If origin_index is None, uses the last valid expanding-window origin
+    (same rule as rolling-origin eval: min_train, horizon).
+    """
+    model_list = list(models)
+    unknown = [m for m in model_list if m not in SUPPORTED_MODELS]
+    if unknown:
+        raise ValueError(f"Unknown models: {unknown}")
+
+    unit_df = df.loc[df[group_col] == rdhs_code].copy()
+    if unit_df.empty:
+        raise ValueError(f"No rows for {group_col}={rdhs_code!r}")
+
+    panel = build_case_feature_frame(unit_df)
+    panel = add_baseline_forecasts(
+        panel,
+        group_col=group_col,
+        value_col=value_col,
+        seasonality=seasonality,
+    )
+    panel = panel.sort_values("start_date", kind="mergesort").reset_index(drop=True)
+    n = len(panel)
+    max_origin = n - horizon
+    if max_origin < min_train:
+        raise ValueError(
+            f"Not enough history for point forecasts "
+            f"(n={n}, min_train={min_train}, horizon={horizon})"
+        )
+
+    origin = max_origin if origin_index is None else origin_index
+    if origin < min_train or origin > max_origin:
+        raise ValueError(
+            f"origin_index={origin} invalid for n={n}, "
+            f"allowed [{min_train}, {max_origin}]"
+        )
+
+    train = panel.iloc[:origin]
+    test = panel.iloc[origin : origin + horizon].copy()
+    origin_end_date = pd.Timestamp(panel.iloc[origin - 1]["start_date"])
+
+    out = pd.DataFrame(
+        {
+            "rdhs_code": test[group_col].to_numpy(),
+            "district": test["district"].to_numpy(),
+            "start_date": test["start_date"].to_numpy(),
+            "end_date": test["end_date"].to_numpy(),
+            "year": test["year"].to_numpy(),
+            "week": test["week"].to_numpy(),
+            "actual_cases": test[value_col].to_numpy(),
+            "origin_end_date": origin_end_date,
+            "horizon_step": range(1, len(test) + 1),
+        }
+    )
+
+    if "naive" in model_list:
+        out["pred_naive"] = test["pred_naive"].to_numpy()
+    if "seasonal_naive" in model_list:
+        out["pred_seasonal_naive"] = test["pred_seasonal_naive"].to_numpy()
+    if "lightgbm" in model_list:
+        model = fit_lgbm_on_cases(
+            train,
+            feature_cols=CASE_FEATURE_COLS,
+            target_col=value_col,
+            **(lgbm_params or {}),
+        )
+        out["pred_lightgbm"] = predict_lgbm_cases(
+            model, test, feature_cols=CASE_FEATURE_COLS
+        ).to_numpy()
+
+    return out.reset_index(drop=True)
