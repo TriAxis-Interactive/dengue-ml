@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 DEFAULT_LAGS = (1, 2, 3, 4, 52)
+DEFAULT_ROLLING_WINDOWS = (4, 8, 12)
 
 
 def load_processed_weekly_cases(path: str | Path) -> pd.DataFrame:
@@ -16,7 +17,7 @@ def load_processed_weekly_cases(path: str | Path) -> pd.DataFrame:
     required = {"year", "week", "start_date", "end_date", "district", "rdhs_code", "cases"}
     missing = sorted(required - set(df.columns))
     if missing:
-        raise ValueError(f"Processed file missing columns: {missing}")
+        raise ValueError(f"Missing columns: {missing}")
     return df.sort_values(["rdhs_code", "start_date"], kind="mergesort").reset_index(drop=True)
 
 
@@ -38,9 +39,7 @@ def add_case_lags(
     group_col: str = "rdhs_code",
     value_col: str = "cases",
 ) -> pd.DataFrame:
-    """
-    Add within-series case lags. Lag k at time t uses only y(t-k) (past only).
-    """
+    """Add within-series case lags. Lag k at time t uses only y(t-k)."""
     out = df.sort_values([group_col, "start_date"], kind="mergesort").copy()
     for lag in lags:
         if lag < 1:
@@ -49,10 +48,58 @@ def add_case_lags(
     return out.reset_index(drop=True)
 
 
+def add_rolling_case_features(
+    df: pd.DataFrame,
+    *,
+    windows: tuple[int, ...] = DEFAULT_ROLLING_WINDOWS,
+    group_col: str = "rdhs_code",
+    value_col: str = "cases",
+) -> pd.DataFrame:
+    """
+    Past-only rolling means/std ending at t-1 (shift 1 before rolling).
+    """
+    out = df.sort_values([group_col, "start_date"], kind="mergesort").copy()
+    grouped = out.groupby(group_col, sort=False)[value_col]
+    for window in windows:
+        if window < 1:
+            raise ValueError(f"window must be >= 1, got {window}")
+        out[f"cases_roll_mean_{window}"] = grouped.transform(
+            lambda s: s.shift(1).rolling(window, min_periods=window).mean()
+        )
+        out[f"cases_roll_std_{window}"] = grouped.transform(
+            lambda s: s.shift(1).rolling(window, min_periods=window).std(ddof=0)
+        )
+    return out.reset_index(drop=True)
+
+
+def add_change_and_outbreak_features(
+    df: pd.DataFrame,
+    *,
+    group_col: str = "rdhs_code",
+) -> pd.DataFrame:
+    """YoY / WoW changes and a simple outbreak flag from past-only fields."""
+    out = df.copy()
+    if "cases_lag_1" not in out.columns or "cases_lag_52" not in out.columns:
+        raise ValueError("Run add_case_lags before change/outbreak features")
+    if "cases_roll_mean_12" not in out.columns:
+        raise ValueError("Run add_rolling_case_features before outbreak flag")
+
+    out["cases_wow_change"] = out["cases_lag_1"] - out["cases_lag_2"]
+    out["cases_yoy_change"] = out["cases_lag_1"] - out["cases_lag_52"]
+    outbreak = out["cases_lag_1"] > (1.5 * out["cases_roll_mean_12"])
+    out["outbreak_flag"] = outbreak.fillna(False).astype("int64")
+    return out
+
+
 def build_case_feature_frame(
     df: pd.DataFrame,
     *,
     lags: tuple[int, ...] = DEFAULT_LAGS,
+    rolling_windows: tuple[int, ...] = DEFAULT_ROLLING_WINDOWS,
 ) -> pd.DataFrame:
-    """Calendar + lag features on a cleaned weekly panel."""
-    return add_case_lags(add_calendar_features(df), lags=lags)
+    """Calendar + lag + rolling + change/outbreak features (leak-free)."""
+    out = add_calendar_features(df)
+    out = add_case_lags(out, lags=lags)
+    out = add_rolling_case_features(out, windows=rolling_windows)
+    out = add_change_and_outbreak_features(out)
+    return out
