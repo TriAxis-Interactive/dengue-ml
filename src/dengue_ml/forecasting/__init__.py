@@ -4,13 +4,32 @@ from .baselines import (
     naive_forecast_column,
     seasonal_naive_forecast_column,
 )
-from .evaluate import evaluate_baselines_rolling_origin, summarize_baseline_metrics
+from .evaluate import (
+    evaluate_baselines_rolling_origin,
+    evaluate_case_models_rolling_origin,
+    summarize_baseline_metrics,
+    summarize_forecast_metrics,
+)
+from .train_lgbm import (
+    CASE_FEATURE_COLS,
+    DEFAULT_LGBM_PARAMS,
+    fit_lgbm_on_cases,
+    make_lgbm_regressor,
+    predict_lgbm_cases,
+)
 
 __all__ = [
+    "CASE_FEATURE_COLS",
+    "DEFAULT_LGBM_PARAMS",
     "DEFAULT_SEASONALITY",
     "add_baseline_forecasts",
-    "naive_forecast_column",
-    "seasonal_naive_forecast_column",
     "evaluate_baselines_rolling_origin",
+    "evaluate_case_models_rolling_origin",
+    "fit_lgbm_on_cases",
+    "make_lgbm_regressor",
+    "naive_forecast_column",
+    "predict_lgbm_cases",
+    "seasonal_naive_forecast_column",
     "summarize_baseline_metrics",
+    "summarize_forecast_metrics",
 ]
