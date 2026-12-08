@@ -1,4 +1,4 @@
-"""Case-only LightGBM regressor using lag/calendar features (ADR 002)."""
+"""Pooled residual LightGBM with direct multi-horizon heads (ADR 002)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
-from dengue_ml.data.feature_engineering import DEFAULT_LAGS
+from dengue_ml.data.feature_engineering import DEFAULT_LAGS, DEFAULT_ROLLING_WINDOWS
 
 CASE_FEATURE_COLS: tuple[str, ...] = (
     "month",
@@ -16,16 +16,24 @@ CASE_FEATURE_COLS: tuple[str, ...] = (
     "week_sin",
     "week_cos",
     *(f"cases_lag_{lag}" for lag in DEFAULT_LAGS),
+    *(f"cases_roll_mean_{w}" for w in DEFAULT_ROLLING_WINDOWS),
+    *(f"cases_roll_std_{w}" for w in DEFAULT_ROLLING_WINDOWS),
+    "cases_wow_change",
+    "cases_yoy_change",
+    "outbreak_flag",
 )
 
+CATEGORICAL_FEATURES: tuple[str, ...] = ("rdhs_code",)
+
 DEFAULT_LGBM_PARAMS: dict[str, Any] = {
-    "n_estimators": 120,
-    "learning_rate": 0.05,
-    "num_leaves": 15,
-    "min_child_samples": 20,
-    "subsample": 0.9,
-    "colsample_bytree": 0.9,
-    "reg_lambda": 1.0,
+    "n_estimators": 400,
+    "learning_rate": 0.03,
+    "num_leaves": 31,
+    "min_child_samples": 40,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_alpha": 0.1,
+    "reg_lambda": 2.0,
     "random_state": 42,
     "verbosity": -1,
     "n_jobs": -1,
@@ -33,25 +41,137 @@ DEFAULT_LGBM_PARAMS: dict[str, Any] = {
 
 
 def make_lgbm_regressor(**overrides: Any) -> lgb.LGBMRegressor:
-    """Build a regularized LGBMRegressor for weekly case counts."""
+    """Build a regularized LGBMRegressor for residual case forecasts."""
     params = {**DEFAULT_LGBM_PARAMS, **overrides}
     return lgb.LGBMRegressor(**params)
 
 
-def _xy(
+def _feature_matrix(
     frame: pd.DataFrame,
     *,
     feature_cols: tuple[str, ...] = CASE_FEATURE_COLS,
-    target_col: str = "cases",
-) -> tuple[pd.DataFrame, pd.Series]:
-    cols = list(feature_cols)
-    missing = [c for c in cols + [target_col] if c not in frame.columns]
+    categorical_cols: tuple[str, ...] = CATEGORICAL_FEATURES,
+) -> pd.DataFrame:
+    cols = list(feature_cols) + [c for c in categorical_cols if c not in feature_cols]
+    missing = [c for c in cols if c not in frame.columns]
     if missing:
         raise ValueError(f"Missing columns for LightGBM: {missing}")
-    clean = frame.dropna(subset=cols + [target_col]).copy()
-    return clean.loc[:, cols], clean.loc[:, target_col].astype("float64")
+    x = frame.loc[:, cols].copy()
+    for col in categorical_cols:
+        if col in x.columns:
+            x[col] = x[col].astype("category")
+    return x
 
 
+def fit_direct_horizon_models(
+    train: pd.DataFrame,
+    *,
+    horizon: int,
+    group_col: str = "rdhs_code",
+    value_col: str = "cases",
+    feature_cols: tuple[str, ...] = CASE_FEATURE_COLS,
+    categorical_cols: tuple[str, ...] = CATEGORICAL_FEATURES,
+    valid_fraction: float = 0.1,
+    early_stopping_rounds: int = 40,
+    **model_overrides: Any,
+) -> dict[int, lgb.LGBMRegressor]:
+    """
+    Fit one pooled model per horizon h=1..H.
+
+    Target is residual log1p(y_{t+h}) - log1p(y_t), using only rows where
+    both y_t and y_{t+h} are observed in the train window.
+    """
+    if horizon < 1:
+        raise ValueError("horizon must be >= 1")
+
+    base = train.sort_values([group_col, "start_date"], kind="mergesort").copy()
+    models: dict[int, lgb.LGBMRegressor] = {}
+
+    for h in range(1, horizon + 1):
+        frame = base.copy()
+        frame["y_future"] = frame.groupby(group_col, sort=False)[value_col].shift(-h)
+        frame["y_level"] = frame[value_col]
+        frame = frame.dropna(
+            subset=list(feature_cols) + list(categorical_cols) + ["y_future", "y_level"]
+        )
+        if len(frame) < 50:
+            raise ValueError(f"Need >= 50 rows for horizon={h}, got {len(frame)}")
+
+        residual = np.log1p(frame["y_future"]) - np.log1p(frame["y_level"])
+        x = _feature_matrix(
+            frame, feature_cols=feature_cols, categorical_cols=categorical_cols
+        )
+
+        n_valid = max(20, int(len(frame) * valid_fraction))
+        # time-ordered split within pooled frame (already sorted by unit/date)
+        x_fit, y_fit = x.iloc[:-n_valid], residual.iloc[:-n_valid]
+        x_val, y_val = x.iloc[-n_valid:], residual.iloc[-n_valid:]
+
+        model = make_lgbm_regressor(**model_overrides)
+        model.fit(
+            x_fit,
+            y_fit,
+            eval_set=[(x_val, y_val)],
+            callbacks=[
+                lgb.early_stopping(early_stopping_rounds, verbose=False),
+                lgb.log_evaluation(period=0),
+            ],
+        )
+        models[h] = model
+
+    return models
+
+
+def predict_direct_horizon_cases(
+    models: dict[int, lgb.LGBMRegressor],
+    origin_rows: pd.DataFrame,
+    *,
+    horizon: int,
+    value_col: str = "cases",
+    feature_cols: tuple[str, ...] = CASE_FEATURE_COLS,
+    categorical_cols: tuple[str, ...] = CATEGORICAL_FEATURES,
+    blend_with_naive: float = 0.35,
+) -> pd.DataFrame:
+    """
+    Predict h=1..H case counts from origin feature rows (one row per unit).
+
+    Returns long frame: rdhs_code, horizon_step, pred_lightgbm
+    with residual log1p forecast blended toward flat naïve (last level).
+    """
+    if horizon < 1:
+        raise ValueError("horizon must be >= 1")
+    missing_h = [h for h in range(1, horizon + 1) if h not in models]
+    if missing_h:
+        raise ValueError(f"Missing models for horizons: {missing_h}")
+
+    origin = origin_rows.copy()
+    x = _feature_matrix(
+        origin, feature_cols=feature_cols, categorical_cols=categorical_cols
+    )
+    level = origin[value_col].astype("float64").to_numpy()
+    codes = origin["rdhs_code"].to_numpy()
+
+    rows: list[dict[str, object]] = []
+    alpha = float(np.clip(blend_with_naive, 0.0, 1.0))
+    for h in range(1, horizon + 1):
+        resid = models[h].predict(x)
+        model_pred = np.expm1(np.log1p(level) + resid)
+        model_pred = np.clip(model_pred, a_min=0.0, a_max=None)
+        # Flat naïve carry of last observed level, blended for short-horizon stability.
+        naive_level = np.clip(level, a_min=0.0, a_max=None)
+        blended = (1.0 - alpha) * model_pred + alpha * naive_level
+        for code, pred in zip(codes, blended, strict=True):
+            rows.append(
+                {
+                    "rdhs_code": code,
+                    "horizon_step": h,
+                    "pred_lightgbm": float(pred),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+# Back-compat wrappers used by older per-unit path / tests
 def fit_lgbm_on_cases(
     train: pd.DataFrame,
     *,
@@ -59,12 +179,17 @@ def fit_lgbm_on_cases(
     target_col: str = "cases",
     **model_overrides: Any,
 ) -> lgb.LGBMRegressor:
-    """Fit LightGBM on rows with complete lag/calendar features."""
-    x_train, y_train = _xy(train, feature_cols=feature_cols, target_col=target_col)
-    if len(x_train) < 20:
-        raise ValueError(f"Need >= 20 complete training rows, got {len(x_train)}")
+    """Fit a simple level model (legacy helper). Prefer fit_direct_horizon_models."""
+    frame = train.dropna(subset=list(feature_cols) + [target_col]).copy()
+    if "rdhs_code" in frame.columns:
+        x = _feature_matrix(frame, feature_cols=feature_cols)
+    else:
+        x = frame.loc[:, list(feature_cols)]
+    y = np.log1p(frame[target_col].astype("float64"))
+    if len(x) < 20:
+        raise ValueError(f"Need >= 20 complete training rows, got {len(x)}")
     model = make_lgbm_regressor(**model_overrides)
-    model.fit(x_train, y_train)
+    model.fit(x, y)
     return model
 
 
@@ -74,17 +199,17 @@ def predict_lgbm_cases(
     *,
     feature_cols: tuple[str, ...] = CASE_FEATURE_COLS,
 ) -> pd.Series:
-    """
-    Predict cases for rows in `frame`.
-
-    Rows with missing features get NaN predictions (aligned to frame.index).
-    Predictions are clipped at 0 (case counts cannot be negative).
-    """
-    cols = list(feature_cols)
+    """Predict non-negative case levels from a legacy log1p level model."""
     preds = pd.Series(np.nan, index=frame.index, dtype="float64")
+    cols = list(feature_cols)
+    need = cols + (["rdhs_code"] if "rdhs_code" in getattr(model, "feature_name_", cols) else [])
     usable = frame.dropna(subset=cols)
     if usable.empty:
         return preds
-    raw = model.predict(usable.loc[:, cols])
+    if "rdhs_code" in frame.columns:
+        x = _feature_matrix(usable, feature_cols=feature_cols)
+    else:
+        x = usable.loc[:, cols]
+    raw = np.expm1(model.predict(x))
     preds.loc[usable.index] = np.clip(raw, a_min=0.0, a_max=None)
     return preds
