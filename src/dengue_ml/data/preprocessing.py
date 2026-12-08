@@ -13,9 +13,9 @@ DISTRICT_NAME_MAP: dict[str, str] = {
     "Kalmune": "Kalmunai",
 }
 
-# Canonical names aligned with dengue-shared/constants/districts.json (25 districts).
-# Kalmunai is an extra epi reporting unit in the weekly file (not in that 25-list).
-DISTRICT_CODE_MAP: dict[str, str | None] = {
+# RDHS reporting units in the weekly epi file (26), including Kalmunai.
+# Aligned with dengue-shared/constants/rdhs.json; admin districts remain in districts.json (25).
+RDHS_CODE_MAP: dict[str, str] = {
     "Colombo": "COL",
     "Gampaha": "GAM",
     "Kalutara": "KAL",
@@ -32,6 +32,7 @@ DISTRICT_CODE_MAP: dict[str, str | None] = {
     "Mullaitivu": "MUL",
     "Batticaloa": "BAT",
     "Ampara": "AMP",
+    "Kalmunai": "KLM",
     "Trincomalee": "TRI",
     "Kurunegala": "KUR",
     "Puttalam": "PUT",
@@ -41,7 +42,6 @@ DISTRICT_CODE_MAP: dict[str, str | None] = {
     "Monaragala": "MON",
     "Ratnapura": "RAT",
     "Kegalle": "KEG",
-    "Kalmunai": None,
 }
 
 RAW_COLUMNS = ["year", "week", "start.date", "end.date", "district", "cases"]
@@ -64,9 +64,9 @@ def clean_weekly_cases(df: pd.DataFrame) -> pd.DataFrame:
     Return an analysis-ready weekly panel.
 
     - snake_case column names
-    - standardized district names + optional district_code
+    - standardized unit names + rdhs_code (includes Kalmunai)
     - typed dates / ints
-    - sorted by district_code/name and start_date
+    - sorted by name and start_date
     - duplicate district-year-week rows dropped (keep first)
     """
     out = df.loc[:, RAW_COLUMNS].copy()
@@ -83,11 +83,11 @@ def clean_weekly_cases(df: pd.DataFrame) -> pd.DataFrame:
         .str.strip()
         .replace(DISTRICT_NAME_MAP)
     )
-    unknown = sorted(set(out["district"]) - set(DISTRICT_CODE_MAP))
+    unknown = sorted(set(out["district"]) - set(RDHS_CODE_MAP))
     if unknown:
-        raise ValueError(f"Unexpected district names after mapping: {unknown}")
+        raise ValueError(f"Unexpected district/RDHS names after mapping: {unknown}")
 
-    out["district_code"] = out["district"].map(DISTRICT_CODE_MAP)
+    out["rdhs_code"] = out["district"].map(RDHS_CODE_MAP)
 
     out["year"] = out["year"].astype("int64")
     out["week"] = out["week"].astype("int64")
@@ -97,6 +97,10 @@ def clean_weekly_cases(df: pd.DataFrame) -> pd.DataFrame:
 
     if out["cases"].isna().any() or (out["cases"] < 0).any():
         raise ValueError("cases must be non-null and non-negative")
+
+    if out["rdhs_code"].isna().any():
+        missing_codes = sorted(out.loc[out["rdhs_code"].isna(), "district"].unique())
+        raise ValueError(f"Missing rdhs_code for: {missing_codes}")
 
     dup_mask = out.duplicated(subset=["district", "year", "week"], keep="first")
     out = out.loc[~dup_mask].copy()
@@ -112,7 +116,7 @@ def clean_weekly_cases(df: pd.DataFrame) -> pd.DataFrame:
         "start_date",
         "end_date",
         "district",
-        "district_code",
+        "rdhs_code",
         "cases",
     ]
     return out.loc[:, column_order]
