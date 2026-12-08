@@ -28,8 +28,8 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | EDA | Done | `notebooks/01_eda.ipynb` |
 | Clean → analysis-ready table | Done | `src/dengue_ml/data/preprocessing.py` → `data/processed/weekly_cases_clean.csv` |
 | Sample excerpt (tracked) | Done | `data/sample/weekly_cases_sample.csv` |
-| Module 1 baselines (lags / naïve / seasonal-naïve / rolling-origin) | In progress (`feat/forecast-baseline-lags`) | `src/dengue_ml/forecasting/`, `notebooks/02_baselines.ipynb` |
-| Boosting / statistical models (same validation) | Next | After baseline metrics are the reference |
+| Module 1 baselines (lags / naïve / seasonal-naïve / rolling-origin) | Done (`feat/forecast-baseline-lags`) | `forecasting/baselines.py`, `evaluate.py`, `02_baselines.ipynb` |
+| LightGBM on lag/calendar features (same validation) | Done (same branch) | `forecasting/train_lgbm.py` via `evaluate_case_models_rolling_origin` |
 | Weather features | Deferred | After case-only models (ADR 002) |
 
 The cleaned panel is keyed by **`rdhs_code`** (26 RDHS units, Kalmunai = `KLM`), aligned with `dengue-shared` `constants/rdhs.json`. Admin API `districtCode` (25) stays in shared for product contracts.
