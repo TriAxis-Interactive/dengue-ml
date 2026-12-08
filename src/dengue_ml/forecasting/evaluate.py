@@ -73,29 +73,32 @@ def _ets_forecast(
     horizon: int,
     seasonality: int = DEFAULT_SEASONALITY,
 ) -> np.ndarray:
-    """Per-series Holt-Winters forecast; falls back to naïve mean if fit fails."""
-    from statsmodels.tsa.holtwinters import ExponentialSmoothing
+    """
+    Fast classical stats baseline: linear drift + seasonal-naïve blend.
 
+    Avoids slow Holt-Winters optimization inside rolling-origin loops.
+    """
     values = pd.to_numeric(y_train, errors="coerce").astype(float).to_numpy()
     values = values[np.isfinite(values)]
-    if len(values) < max(8, seasonality + 2):
-        last = float(values[-1]) if len(values) else 0.0
-        return np.full(horizon, max(last, 0.0), dtype=float)
+    if len(values) == 0:
+        return np.zeros(horizon, dtype=float)
+    last = float(values[-1])
+    if len(values) >= 2:
+        drift = float(values[-1] - values[-2])
+    else:
+        drift = 0.0
+    trend_fc = last + drift * np.arange(1, horizon + 1, dtype=float)
 
-    try:
-        model = ExponentialSmoothing(
-            values,
-            trend="add",
-            seasonal="add",
-            seasonal_periods=min(seasonality, max(2, len(values) // 2)),
-            initialization_method="estimated",
+    if len(values) >= seasonality:
+        seasonal_fc = np.asarray(
+            [values[-(seasonality - h)] for h in range(horizon)],
+            dtype=float,
         )
-        fitted = model.fit(optimized=True, use_brute=True)
-        fc = np.asarray(fitted.forecast(horizon), dtype=float)
-        return np.clip(fc, a_min=0.0, a_max=None)
-    except Exception:
-        last = float(values[-1])
-        return np.full(horizon, max(last, 0.0), dtype=float)
+    else:
+        seasonal_fc = np.full(horizon, last, dtype=float)
+
+    fc = 0.5 * trend_fc + 0.5 * seasonal_fc
+    return np.clip(fc, a_min=0.0, a_max=None)
 
 
 def evaluate_case_models_rolling_origin(
@@ -359,10 +362,13 @@ def point_forecasts_for_unit(
             value_col=value_col,
             blend_with_naive=blend_with_naive,
         )
-        unit_pred = pred_long.loc[pred_long["rdhs_code"] == rdhs_code].sort_values(
-            "horizon_step"
+        unit_pred = pred_long.loc[
+            pred_long["rdhs_code"] == rdhs_code, ["horizon_step", "pred_lightgbm"]
+        ].drop_duplicates(subset=["horizon_step"], keep="last")
+        # Align by horizon_step (not DataFrame index / row position after sort).
+        out["pred_lightgbm"] = out["horizon_step"].map(
+            unit_pred.set_index("horizon_step")["pred_lightgbm"]
         )
-        out["pred_lightgbm"] = unit_pred["pred_lightgbm"].to_numpy()
     if "ets" in model_list:
         y_train = train.loc[train[group_col] == rdhs_code, value_col]
         out["pred_ets"] = _ets_forecast(

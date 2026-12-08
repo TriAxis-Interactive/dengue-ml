@@ -108,14 +108,16 @@ def fit_direct_horizon_models(
         x_val, y_val = x.iloc[-n_valid:], residual.iloc[-n_valid:]
 
         model = make_lgbm_regressor(**model_overrides)
+        callbacks = [
+            lgb.early_stopping(early_stopping_rounds, verbose=False),
+            lgb.log_evaluation(period=0),
+        ]
         model.fit(
             x_fit,
             y_fit,
-            eval_set=[(x_val, y_val)],
-            callbacks=[
-                lgb.early_stopping(early_stopping_rounds, verbose=False),
-                lgb.log_evaluation(period=0),
-            ],
+            eval_X=x_val,
+            eval_y=y_val,
+            callbacks=callbacks,
         )
         models[h] = model
 
