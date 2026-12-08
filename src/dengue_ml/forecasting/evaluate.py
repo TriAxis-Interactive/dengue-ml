@@ -53,7 +53,10 @@ def _metric_row(
     y_train: pd.Series,
     scale_seasonality: int,
 ) -> dict[str, object]:
-    return {
+    y_t = pd.to_numeric(y_true, errors="coerce").astype(float).to_numpy()
+    y_p = pd.to_numeric(y_pred, errors="coerce").astype(float).to_numpy()
+    abs_err = np.abs(y_t - y_p)
+    row: dict[str, object] = {
         "rdhs_code": unit,
         "model": model,
         "origin_end_date": origin_date,
@@ -65,6 +68,9 @@ def _metric_row(
         "rmse": rmse(y_true, y_pred),
         "mase": mase(y_true, y_pred, y_train, seasonality=scale_seasonality),
     }
+    for step, err in enumerate(abs_err, start=1):
+        row[f"abs_err_h{step}"] = float(err) if np.isfinite(err) else np.nan
+    return row
 
 
 def _ets_forecast(
@@ -118,8 +124,8 @@ def evaluate_case_models_rolling_origin(
     Expanding-window rolling-origin eval on a shared calendar.
 
     - naive / seasonal_naive: shift baselines on each series
-    - lightgbm: pooled direct multi-horizon residual models (+ naïve blend)
-    - ets: per-series Holt-Winters point forecasts
+    - lightgbm: pooled direct multi-horizon Δcases models (ŷ = last + Δ)
+    - ets: fast drift + seasonal-naïve blend
     """
     model_list = list(models)
     unknown = [m for m in model_list if m not in SUPPORTED_MODELS]
@@ -280,6 +286,85 @@ def summarize_baseline_metrics(origin_metrics: pd.DataFrame) -> pd.DataFrame:
 
 
 summarize_forecast_metrics = summarize_baseline_metrics
+
+
+def horizon_step_errors(origin_metrics: pd.DataFrame) -> pd.DataFrame:
+    """Long-form absolute errors by horizon step from abs_err_h* columns."""
+    err_cols = [c for c in origin_metrics.columns if c.startswith("abs_err_h")]
+    if not err_cols:
+        raise ValueError("origin_metrics has no abs_err_h* columns")
+    id_cols = [
+        c
+        for c in (
+            "rdhs_code",
+            "model",
+            "origin_end_date",
+            "test_start_date",
+            "test_end_date",
+            "horizon",
+            "n_train",
+        )
+        if c in origin_metrics.columns
+    ]
+    long = origin_metrics.melt(
+        id_vars=id_cols,
+        value_vars=err_cols,
+        var_name="err_col",
+        value_name="abs_err",
+    )
+    long["horizon_step"] = (
+        long["err_col"].str.replace("abs_err_h", "", regex=False).astype(int)
+    )
+    return long.drop(columns=["err_col"])
+
+
+def summarize_metrics_by_horizon(origin_metrics: pd.DataFrame) -> pd.DataFrame:
+    """Mean absolute error by model and horizon step."""
+    long = horizon_step_errors(origin_metrics)
+    out = (
+        long.groupby(["model", "horizon_step"], sort=True)["abs_err"]
+        .mean()
+        .rename("mae")
+        .reset_index()
+    )
+    return out
+
+
+def high_volume_units(
+    df: pd.DataFrame,
+    *,
+    group_col: str = "rdhs_code",
+    value_col: str = "cases",
+    quantile: float = 0.75,
+) -> list[object]:
+    """RDHS codes at/above the mean-cases quantile (default top quartile)."""
+    means = (
+        df.groupby(group_col, sort=True)[value_col]
+        .mean()
+        .sort_values(ascending=False)
+    )
+    threshold = float(means.quantile(quantile))
+    return means.loc[means >= threshold].index.tolist()
+
+
+def summarize_metrics_for_units(
+    origin_metrics: pd.DataFrame,
+    units: Iterable[object],
+) -> pd.DataFrame:
+    """Mean MAE/RMSE/MASE for a unit subset, plus horizon-step MAE."""
+    unit_set = set(units)
+    subset = origin_metrics.loc[origin_metrics["rdhs_code"].isin(unit_set)].copy()
+    if subset.empty:
+        return subset
+    block = (
+        subset.groupby("model", sort=True)[["mae", "rmse", "mase"]]
+        .mean()
+        .reset_index()
+    )
+    block.insert(0, "scope", "unit_subset_block")
+    by_h = summarize_metrics_by_horizon(subset)
+    by_h.insert(0, "scope", "unit_subset_horizon")
+    return pd.concat([block, by_h], ignore_index=True)
 
 
 def point_forecasts_for_unit(

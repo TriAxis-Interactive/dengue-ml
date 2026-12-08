@@ -7,9 +7,13 @@ from .baselines import (
 from .evaluate import (
     evaluate_baselines_rolling_origin,
     evaluate_case_models_rolling_origin,
+    high_volume_units,
+    horizon_step_errors,
     point_forecasts_for_unit,
     summarize_baseline_metrics,
     summarize_forecast_metrics,
+    summarize_metrics_by_horizon,
+    summarize_metrics_for_units,
 )
 from .train_lgbm import (
     CASE_FEATURE_COLS,
@@ -32,6 +36,8 @@ __all__ = [
     "evaluate_case_models_rolling_origin",
     "fit_direct_horizon_models",
     "fit_lgbm_on_cases",
+    "high_volume_units",
+    "horizon_step_errors",
     "make_lgbm_regressor",
     "naive_forecast_column",
     "point_forecasts_for_unit",
@@ -40,4 +46,6 @@ __all__ = [
     "seasonal_naive_forecast_column",
     "summarize_baseline_metrics",
     "summarize_forecast_metrics",
+    "summarize_metrics_by_horizon",
+    "summarize_metrics_for_units",
 ]
