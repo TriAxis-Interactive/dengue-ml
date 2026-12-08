@@ -6,7 +6,7 @@ This repository owns all machine learning work for Sri Lanka dengue forecasting 
 
 ## What this repo does
 
-- **Forecasting** — Train models (e.g. LightGBM, LSTM) on historical dengue incident and death data (CSV / XLSX / PDF). Use past surveillance to predict future incidence risk.
+- **Forecasting** — Train models (e.g. LightGBM, LSTM) on historical dengue incident data (CSV / XLSX). Use past surveillance to predict future incidence risk.
 - **CNN analysis** — Train and run image models on citizen-uploaded breeding-site photos pulled from S3 via the backend.
 - **Periodic retraining** — Accept ongoing data updates through cron jobs after the initial dataset load.
 - **Export results only** — Publish prediction and CNN outputs for the backend to consume. Model artifacts are versioned and exported; they are not served from this repo at runtime for other services.
@@ -16,10 +16,43 @@ This repository owns all machine learning work for Sri Lanka dengue forecasting 
 - Host public APIs for the web or mobile apps
 - Store citizen photos long-term (S3, accessed through the backend)
 - Own the shared API contract (see `dengue-shared`)
+- Build the authority “historical dashboard” UI (Phase 1 uses notebooks only; product UI is `dengue-web`)
 
-## Scaffold status
+## Current progress (Phase 1)
 
-Folder layout and empty stubs are intentional. Implement training/inference here without changing other repos’ trees. Publish results only through `dengue-backend` `/internal/ml/*`.
+Per `dengue-shared` ADR 002 / ADR 006:
+
+| Step | Status | Where |
+|------|--------|--------|
+| Load weekly cases | Done | `data/raw/srilanka_weekly_data.xlsx` (gitignored) |
+| EDA | Done | `notebooks/01_eda.ipynb` |
+| Clean → analysis-ready table | Done | `src/dengue_ml/data/preprocessing.py` → `data/processed/weekly_cases_clean.csv` |
+| Sample excerpt (tracked) | Done | `data/sample/weekly_cases_sample.csv` |
+| Module 1 baselines (lags / naïve / rolling-origin) | Next | New feature branch; weather still deferred |
+
+The cleaned panel is keyed by **`rdhs_code`** (26 RDHS units, Kalmunai = `KLM`), aligned with `dengue-shared` `constants/rdhs.json`. Admin API `districtCode` (25) stays in shared for product contracts.
+
+Rebuild the processed file:
+
+```bash
+uv run python -c "from pathlib import Path; from dengue_ml.data.preprocessing import build_processed_weekly_cases; r=Path('.'); build_processed_weekly_cases(r/'data/raw/srilanka_weekly_data.xlsx', r/'data/processed/weekly_cases_clean.csv', sample_path=r/'data/sample/weekly_cases_sample.csv')"
+```
+
+## Layout
+
+```text
+src/dengue_ml/          # installable package (uv / editable)
+  data/                 # preprocessing, feature engineering stubs
+  forecasting/          # model train/eval stubs
+  cnn/                  # habitat CNN stubs
+  utils/
+notebooks/              # 01_eda.ipynb (Phase 1); 02_model_experiments.ipynb
+data/raw/               # full extracts (gitignored)
+data/processed/         # analysis-ready CSVs (gitignored)
+data/sample/            # small tracked samples
+configs/                # experiment configs
+models/                 # weights (gitignored)
+```
 
 ## Team ownership
 
@@ -32,15 +65,15 @@ Backend ML-side files: see `dengue-backend/README.md` (ashmax77). Org rules: `de
 
 ## Pinned contract
 
-Pin `dengue-shared` tag **`v0.1.0`** (or newer) for internal payload shapes and enums.
+Pin `dengue-shared` tag **`v0.1.0`** (or newer) for internal payload shapes and enums. For weekly epi geography, use shared **`RdhsCode` / `RDHS_CODES`** (not admin `DistrictCode` alone).
 
 ## Python environment (uv — isolated to this repo)
 
-ML dependencies live **only** in `dengue-ml` via [uv](https://docs.astral.sh/uv/). The local `.venv/` is gitignored and does not affect `dengue-backend`, web, or mobile.
+ML dependencies live **only** in `dengue-ml` via [uv](https://docs.astral.sh/uv/). The project is an editable package (`dengue_ml` under `src/`). Local `.venv/` is gitignored and does not affect other repos.
 
 ```bash
 cd dengue-ml
-uv sync                 # create/update .venv from pyproject.toml + uv.lock
+uv sync                 # create/update .venv + install dengue-ml editable
 uv add <package>        # add a runtime dependency
 uv add --dev <package>  # add a notebook/dev dependency
 ```
@@ -48,23 +81,22 @@ uv add --dev <package>  # add a notebook/dev dependency
 Run tools inside the project env:
 
 ```bash
-uv run python -c "import pandas; print(pandas.__version__)"
+uv run python -c "import dengue_ml, pandas; print(pandas.__version__)"
 uv run --with jupyter jupyter lab   # notebooks; select kernel "Python (dengue-ml)"
 ```
 
-One-time Jupyter kernel (already done if you followed setup once):
+One-time Jupyter kernel:
 
 ```bash
-uv run ipython kernel install --user --name=dengue-ml --display-name="Python (dengue-ml)" --env VIRTUAL_ENV "$(pwd)/.venv"
+uv run python -m ipykernel install --user --name=dengue-ml --display-name="Python (dengue-ml)"
 ```
 
-On Windows PowerShell, use the absolute `.venv` path for `VIRTUAL_ENV` if `$(pwd)` is awkward.
-
-**Source of truth:** `pyproject.toml` + `uv.lock`. Prefer `uv add` over editing `requirements.txt`.
+**Source of truth:** `pyproject.toml` + `uv.lock`. Prefer `uv add` over editing requirements by hand.
 
 ## Local notes
 
-- Put real datasets under `data/raw/` (gitignored); keep only tiny samples in `data/sample/` if needed.
-- Do not commit model weights under `models/`.
+- Put real datasets under `data/raw/` (gitignored); keep only tiny samples in `data/sample/`.
+- Do not commit model weights under `models/` or full `data/processed/` extracts.
 - Copy env placeholders from `.env.example` when added; never commit secrets.
 - Never install ML packages into the system Python or other repos’ envs for this work.
+- If a notebook cannot `import dengue_ml`, select the **Python (dengue-ml)** kernel and re-run `uv sync`.
