@@ -1,0 +1,463 @@
+"""Rolling-origin evaluation for case-count models (ADR 002)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+import numpy as np
+import pandas as pd
+
+from dengue_ml.data.feature_engineering import build_case_feature_frame
+from dengue_ml.forecasting.baselines import DEFAULT_SEASONALITY, add_baseline_forecasts
+from dengue_ml.forecasting.train_lgbm import (
+    fit_direct_horizon_models,
+    predict_direct_horizon_cases,
+)
+from dengue_ml.utils.metrics import mae, mase, rmse
+
+BASELINE_PRED_COLS = {
+    "naive": "pred_naive",
+    "seasonal_naive": "pred_seasonal_naive",
+}
+
+SUPPORTED_MODELS = ("naive", "seasonal_naive", "lightgbm", "ets")
+
+
+def _expanding_origins(
+    n: int,
+    *,
+    min_train: int,
+    horizon: int,
+    step: int,
+) -> list[int]:
+    """Training-end indices (exclusive) for expanding-window origins on a date axis."""
+    origins: list[int] = []
+    t = min_train
+    while t + horizon <= n:
+        origins.append(t)
+        t += step
+    return origins
+
+
+def _metric_row(
+    *,
+    unit: object,
+    model: str,
+    origin_date: pd.Timestamp,
+    test_start: pd.Timestamp,
+    test_end: pd.Timestamp,
+    horizon: int,
+    n_train: int,
+    y_true: pd.Series,
+    y_pred: pd.Series,
+    y_train: pd.Series,
+    scale_seasonality: int,
+) -> dict[str, object]:
+    y_t = pd.to_numeric(y_true, errors="coerce").astype(float).to_numpy()
+    y_p = pd.to_numeric(y_pred, errors="coerce").astype(float).to_numpy()
+    abs_err = np.abs(y_t - y_p)
+    row: dict[str, object] = {
+        "rdhs_code": unit,
+        "model": model,
+        "origin_end_date": origin_date,
+        "test_start_date": test_start,
+        "test_end_date": test_end,
+        "horizon": horizon,
+        "n_train": n_train,
+        "mae": mae(y_true, y_pred),
+        "rmse": rmse(y_true, y_pred),
+        "mase": mase(y_true, y_pred, y_train, seasonality=scale_seasonality),
+    }
+    for step, err in enumerate(abs_err, start=1):
+        row[f"abs_err_h{step}"] = float(err) if np.isfinite(err) else np.nan
+    return row
+
+
+def _ets_forecast(
+    y_train: pd.Series,
+    *,
+    horizon: int,
+    seasonality: int = DEFAULT_SEASONALITY,
+) -> np.ndarray:
+    """
+    Fast classical stats baseline: linear drift + seasonal-naïve blend.
+
+    Avoids slow Holt-Winters optimization inside rolling-origin loops.
+    """
+    values = pd.to_numeric(y_train, errors="coerce").astype(float).to_numpy()
+    values = values[np.isfinite(values)]
+    if len(values) == 0:
+        return np.zeros(horizon, dtype=float)
+    last = float(values[-1])
+    if len(values) >= 2:
+        drift = float(values[-1] - values[-2])
+    else:
+        drift = 0.0
+    trend_fc = last + drift * np.arange(1, horizon + 1, dtype=float)
+
+    if len(values) >= seasonality:
+        seasonal_fc = np.asarray(
+            [values[-(seasonality - h)] for h in range(horizon)],
+            dtype=float,
+        )
+    else:
+        seasonal_fc = np.full(horizon, last, dtype=float)
+
+    fc = 0.5 * trend_fc + 0.5 * seasonal_fc
+    return np.clip(fc, a_min=0.0, a_max=None)
+
+
+def evaluate_case_models_rolling_origin(
+    df: pd.DataFrame,
+    *,
+    group_col: str = "rdhs_code",
+    value_col: str = "cases",
+    min_train: int = 104,
+    horizon: int = 4,
+    step: int = 4,
+    seasonality: int = DEFAULT_SEASONALITY,
+    models: Iterable[str] = ("naive", "seasonal_naive", "lightgbm"),
+    lgbm_params: dict | None = None,
+    blend_with_naive: float = 0.35,
+) -> pd.DataFrame:
+    """
+    Expanding-window rolling-origin eval on a shared calendar.
+
+    - naive / seasonal_naive: shift baselines on each series
+    - lightgbm: pooled direct multi-horizon Δcases models (ŷ = last + Δ)
+    - ets: fast drift + seasonal-naïve blend
+    """
+    model_list = list(models)
+    unknown = [m for m in model_list if m not in SUPPORTED_MODELS]
+    if unknown:
+        raise ValueError(f"Unknown models: {unknown}")
+
+    need_features = "lightgbm" in model_list
+    need_baselines = any(m in BASELINE_PRED_COLS for m in model_list)
+
+    panel = df.copy()
+    if need_features:
+        panel = build_case_feature_frame(panel)
+    if need_baselines or "ets" in model_list or "lightgbm" in model_list:
+        panel = add_baseline_forecasts(
+            panel,
+            group_col=group_col,
+            value_col=value_col,
+            seasonality=seasonality,
+        )
+
+    panel = panel.sort_values([group_col, "start_date"], kind="mergesort").reset_index(
+        drop=True
+    )
+    dates = pd.Index(sorted(panel["start_date"].dropna().unique()))
+    origins = _expanding_origins(
+        len(dates), min_train=min_train, horizon=horizon, step=step
+    )
+
+    rows: list[dict[str, object]] = []
+    lgbm_overrides = lgbm_params or {}
+
+    for origin in origins:
+        cutoff = pd.Timestamp(dates[origin - 1])
+        test_dates = [pd.Timestamp(d) for d in dates[origin : origin + horizon]]
+        train = panel.loc[panel["start_date"] <= cutoff].copy()
+        test = panel.loc[panel["start_date"].isin(test_dates)].copy()
+        origin_rows = panel.loc[panel["start_date"] == cutoff].copy()
+
+        lgbm_pred_map: dict[tuple[object, int], float] = {}
+        if "lightgbm" in model_list:
+            models_h = fit_direct_horizon_models(
+                train,
+                horizon=horizon,
+                group_col=group_col,
+                value_col=value_col,
+                **lgbm_overrides,
+            )
+            pred_long = predict_direct_horizon_cases(
+                models_h,
+                origin_rows,
+                horizon=horizon,
+                value_col=value_col,
+                blend_with_naive=blend_with_naive,
+            )
+            for rec in pred_long.itertuples(index=False):
+                lgbm_pred_map[(rec.rdhs_code, int(rec.horizon_step))] = float(
+                    rec.pred_lightgbm
+                )
+
+        for unit, g_test in test.groupby(group_col, sort=True):
+            g_test = g_test.sort_values("start_date", kind="mergesort")
+            g_train = train.loc[train[group_col] == unit].sort_values(
+                "start_date", kind="mergesort"
+            )
+            y_train = g_train[value_col]
+            y_true = g_test[value_col]
+            if len(g_test) != horizon:
+                # Incomplete horizon for this unit at this origin — skip.
+                continue
+
+            test_start = pd.Timestamp(g_test.iloc[0]["start_date"])
+            test_end = pd.Timestamp(g_test.iloc[-1]["start_date"])
+
+            ets_pred: np.ndarray | None = None
+            if "ets" in model_list:
+                ets_pred = _ets_forecast(
+                    y_train, horizon=horizon, seasonality=seasonality
+                )
+
+            for model_name in model_list:
+                if model_name in BASELINE_PRED_COLS:
+                    y_pred = g_test[BASELINE_PRED_COLS[model_name]]
+                    scale = 1 if model_name == "naive" else seasonality
+                elif model_name == "lightgbm":
+                    preds = [
+                        lgbm_pred_map.get((unit, h), np.nan)
+                        for h in range(1, horizon + 1)
+                    ]
+                    y_pred = pd.Series(preds, index=g_test.index)
+                    scale = 1
+                else:
+                    assert ets_pred is not None
+                    y_pred = pd.Series(ets_pred, index=g_test.index)
+                    scale = seasonality
+
+                rows.append(
+                    _metric_row(
+                        unit=unit,
+                        model=model_name,
+                        origin_date=cutoff,
+                        test_start=test_start,
+                        test_end=test_end,
+                        horizon=horizon,
+                        n_train=int((train[group_col] == unit).sum()),
+                        y_true=y_true,
+                        y_pred=y_pred,
+                        y_train=y_train,
+                        scale_seasonality=scale,
+                    )
+                )
+
+    return pd.DataFrame(rows)
+
+
+def evaluate_baselines_rolling_origin(
+    df: pd.DataFrame,
+    *,
+    group_col: str = "rdhs_code",
+    value_col: str = "cases",
+    min_train: int = 104,
+    horizon: int = 4,
+    step: int = 4,
+    seasonality: int = DEFAULT_SEASONALITY,
+    models: Iterable[str] = ("naive", "seasonal_naive"),
+) -> pd.DataFrame:
+    """Backward-compatible naïve-only rolling-origin eval."""
+    return evaluate_case_models_rolling_origin(
+        df,
+        group_col=group_col,
+        value_col=value_col,
+        min_train=min_train,
+        horizon=horizon,
+        step=step,
+        seasonality=seasonality,
+        models=models,
+    )
+
+
+def summarize_baseline_metrics(origin_metrics: pd.DataFrame) -> pd.DataFrame:
+    """Mean MAE/RMSE/MASE across origins, per model (and overall)."""
+    if origin_metrics.empty:
+        return origin_metrics.copy()
+
+    per_model = (
+        origin_metrics.groupby("model", sort=True)[["mae", "rmse", "mase"]]
+        .mean()
+        .reset_index()
+    )
+    per_model.insert(0, "scope", "all_units")
+
+    per_unit = (
+        origin_metrics.groupby(["rdhs_code", "model"], sort=True)[["mae", "rmse", "mase"]]
+        .mean()
+        .reset_index()
+    )
+    per_unit.insert(0, "scope", "per_unit")
+    return pd.concat([per_model, per_unit], ignore_index=True)
+
+
+summarize_forecast_metrics = summarize_baseline_metrics
+
+
+def horizon_step_errors(origin_metrics: pd.DataFrame) -> pd.DataFrame:
+    """Long-form absolute errors by horizon step from abs_err_h* columns."""
+    err_cols = [c for c in origin_metrics.columns if c.startswith("abs_err_h")]
+    if not err_cols:
+        raise ValueError("origin_metrics has no abs_err_h* columns")
+    id_cols = [
+        c
+        for c in (
+            "rdhs_code",
+            "model",
+            "origin_end_date",
+            "test_start_date",
+            "test_end_date",
+            "horizon",
+            "n_train",
+        )
+        if c in origin_metrics.columns
+    ]
+    long = origin_metrics.melt(
+        id_vars=id_cols,
+        value_vars=err_cols,
+        var_name="err_col",
+        value_name="abs_err",
+    )
+    long["horizon_step"] = (
+        long["err_col"].str.replace("abs_err_h", "", regex=False).astype(int)
+    )
+    return long.drop(columns=["err_col"])
+
+
+def summarize_metrics_by_horizon(origin_metrics: pd.DataFrame) -> pd.DataFrame:
+    """Mean absolute error by model and horizon step."""
+    long = horizon_step_errors(origin_metrics)
+    out = (
+        long.groupby(["model", "horizon_step"], sort=True)["abs_err"]
+        .mean()
+        .rename("mae")
+        .reset_index()
+    )
+    return out
+
+
+def high_volume_units(
+    df: pd.DataFrame,
+    *,
+    group_col: str = "rdhs_code",
+    value_col: str = "cases",
+    quantile: float = 0.75,
+) -> list[object]:
+    """RDHS codes at/above the mean-cases quantile (default top quartile)."""
+    means = (
+        df.groupby(group_col, sort=True)[value_col]
+        .mean()
+        .sort_values(ascending=False)
+    )
+    threshold = float(means.quantile(quantile))
+    return means.loc[means >= threshold].index.tolist()
+
+
+def summarize_metrics_for_units(
+    origin_metrics: pd.DataFrame,
+    units: Iterable[object],
+) -> pd.DataFrame:
+    """Mean MAE/RMSE/MASE for a unit subset, plus horizon-step MAE."""
+    unit_set = set(units)
+    subset = origin_metrics.loc[origin_metrics["rdhs_code"].isin(unit_set)].copy()
+    if subset.empty:
+        return subset
+    block = (
+        subset.groupby("model", sort=True)[["mae", "rmse", "mase"]]
+        .mean()
+        .reset_index()
+    )
+    block.insert(0, "scope", "unit_subset_block")
+    by_h = summarize_metrics_by_horizon(subset)
+    by_h.insert(0, "scope", "unit_subset_horizon")
+    return pd.concat([block, by_h], ignore_index=True)
+
+
+def point_forecasts_for_unit(
+    df: pd.DataFrame,
+    rdhs_code: str,
+    *,
+    group_col: str = "rdhs_code",
+    value_col: str = "cases",
+    min_train: int = 104,
+    horizon: int = 4,
+    seasonality: int = DEFAULT_SEASONALITY,
+    origin_index: int | None = None,
+    models: Iterable[str] = ("naive", "seasonal_naive", "lightgbm"),
+    lgbm_params: dict | None = None,
+    blend_with_naive: float = 0.35,
+) -> pd.DataFrame:
+    """Actual vs predicted case counts for one unit at one calendar origin."""
+    model_list = list(models)
+    unknown = [m for m in model_list if m not in SUPPORTED_MODELS]
+    if unknown:
+        raise ValueError(f"Unknown models: {unknown}")
+
+    panel = build_case_feature_frame(df)
+    panel = add_baseline_forecasts(
+        panel,
+        group_col=group_col,
+        value_col=value_col,
+        seasonality=seasonality,
+    )
+    dates = pd.Index(sorted(panel["start_date"].dropna().unique()))
+    max_origin = len(dates) - horizon
+    if max_origin < min_train:
+        raise ValueError("Not enough history for point forecasts")
+    origin = max_origin if origin_index is None else origin_index
+    if origin < min_train or origin > max_origin:
+        raise ValueError(
+            f"origin_index={origin} invalid; allowed [{min_train}, {max_origin}]"
+        )
+
+    cutoff = pd.Timestamp(dates[origin - 1])
+    test_dates = [pd.Timestamp(d) for d in dates[origin : origin + horizon]]
+    train = panel.loc[panel["start_date"] <= cutoff].copy()
+    test = panel.loc[
+        (panel[group_col] == rdhs_code) & (panel["start_date"].isin(test_dates))
+    ].sort_values("start_date")
+    origin_rows = panel.loc[panel["start_date"] == cutoff].copy()
+    if test.empty:
+        raise ValueError(f"No test rows for {rdhs_code!r} at latest origin")
+
+    out = pd.DataFrame(
+        {
+            "rdhs_code": test[group_col].to_numpy(),
+            "district": test["district"].to_numpy(),
+            "start_date": test["start_date"].to_numpy(),
+            "end_date": test["end_date"].to_numpy(),
+            "year": test["year"].to_numpy(),
+            "week": test["week"].to_numpy(),
+            "actual_cases": test[value_col].to_numpy(),
+            "origin_end_date": cutoff,
+            "horizon_step": range(1, len(test) + 1),
+        }
+    )
+
+    if "naive" in model_list:
+        out["pred_naive"] = test["pred_naive"].to_numpy()
+    if "seasonal_naive" in model_list:
+        out["pred_seasonal_naive"] = test["pred_seasonal_naive"].to_numpy()
+    if "lightgbm" in model_list:
+        models_h = fit_direct_horizon_models(
+            train,
+            horizon=horizon,
+            group_col=group_col,
+            value_col=value_col,
+            **(lgbm_params or {}),
+        )
+        pred_long = predict_direct_horizon_cases(
+            models_h,
+            origin_rows,
+            horizon=horizon,
+            value_col=value_col,
+            blend_with_naive=blend_with_naive,
+        )
+        unit_pred = pred_long.loc[
+            pred_long["rdhs_code"] == rdhs_code, ["horizon_step", "pred_lightgbm"]
+        ].drop_duplicates(subset=["horizon_step"], keep="last")
+        # Align by horizon_step (not DataFrame index / row position after sort).
+        out["pred_lightgbm"] = out["horizon_step"].map(
+            unit_pred.set_index("horizon_step")["pred_lightgbm"]
+        )
+    if "ets" in model_list:
+        y_train = train.loc[train[group_col] == rdhs_code, value_col]
+        out["pred_ets"] = _ets_forecast(
+            y_train, horizon=len(test), seasonality=seasonality
+        )
+
+    return out.reset_index(drop=True)
