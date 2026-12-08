@@ -28,9 +28,22 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | EDA | Done | `notebooks/01_eda.ipynb` |
 | Clean → analysis-ready table | Done | `src/dengue_ml/data/preprocessing.py` → `data/processed/weekly_cases_clean.csv` |
 | Sample excerpt (tracked) | Done | `data/sample/weekly_cases_sample.csv` |
-| Module 1 baselines (lags / naïve / seasonal-naïve / rolling-origin) | Done (`feat/forecast-baseline-lags`) | `forecasting/baselines.py`, `evaluate.py`, `02_baselines.ipynb` |
-| LightGBM on lag/calendar features (same validation) | Done (same branch) | `forecasting/train_lgbm.py` via `evaluate_case_models_rolling_origin` |
-| Weather features | Deferred | After case-only models (ADR 002) |
+| Module 1 baselines (lags / naïve / seasonal-naïve / rolling-origin) | **Closed** (`feat/forecast-baseline-lags`) | `forecasting/baselines.py`, `evaluate.py`, `02_baselines.ipynb` |
+| Case-only LightGBM / ETS (same validation) | Done — **did not beat naïve MAE** | `forecasting/train_lgbm.py`, fast ETS in `evaluate.py` |
+| Weather features | Next | New branch after Module 1 merge (ADR 002) |
+
+### Module 1 verdict
+
+**Naïve is the case-only champion on MAE** (rolling-origin: `min_train=104`, `horizon=4`, `step=13`).
+
+| Model | MAE | Beats naïve MAE? |
+|-------|----:|:-----------------|
+| **naïve** | **12.95** | — |
+| LightGBM (Δcases) | 16.18 | No |
+| ETS (drift + seasonal blend) | 26.79 | No |
+| Seasonal-naïve | 35.60 | No |
+
+Tracked comparison + plots: `data/sample/baseline_vs_naive_comparison.csv`, `module1_mae_by_model.png`, `module1_mae_by_horizon.png`, `module1_point_forecasts_COL.png`. Narrative notebook: `notebooks/02_baselines.ipynb`.
 
 The cleaned panel is keyed by **`rdhs_code`** (26 RDHS units, Kalmunai = `KLM`), aligned with `dengue-shared` `constants/rdhs.json`. Admin API `districtCode` (25) stays in shared for product contracts.
 
