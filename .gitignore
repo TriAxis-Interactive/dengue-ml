@@ -44,6 +44,7 @@ data/sample/*
 !data/sample/module2_mae_by_model.png
 !data/sample/module2_mae_by_horizon.png
 !data/sample/module2_mae_high_volume_by_horizon.png
+!data/sample/module2_point_forecasts_COL.png
 models/*
 !models/.gitkeep
 

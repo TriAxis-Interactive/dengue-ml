@@ -76,9 +76,11 @@ Rebuild weekly weather from NASA POWER (uses `data/reference/rdhs_centroids.csv`
 uv run python -c "from pathlib import Path; from dengue_ml.data.weather import build_processed_weekly_weather; build_processed_weekly_weather(Path('data/processed/weekly_cases_clean.csv'))"
 ```
 
-### Module 2 weather covariates (so far)
+### Module 2 weather covariates
 
 Leak-free weather lags (`rainfall` / `temp` / `humidity` lag 0–4 + past-only 4-week rolling) joined to case features. LightGBM uses weather; naïve / seasonal-naïve kept as references. Same rolling-origin protocol as Module 1 (`min_train=104`, `horizon=4`, `step=13`).
+
+**Rule:** only claim a Module 2 win if LightGBM **beats naïve MAE**. Current result: **no win** — naïve remains the champion. Narrative notebook: [`notebooks/03_weather_covariates.ipynb`](notebooks/03_weather_covariates.ipynb).
 
 #### Overall (all RDHS)
 
@@ -111,6 +113,10 @@ Leak-free weather lags (`rainfall` / `temp` / `humidity` lag 0–4 + past-only 4
 
 ![Module 2 high-volume MAE by horizon](data/sample/module2_mae_high_volume_by_horizon.png)
 
+#### Example point forecasts (COL, weather LightGBM)
+
+![COL latest-origin actual vs naïve / weather LightGBM](data/sample/module2_point_forecasts_COL.png)
+
 Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_comparison.csv), [`weather_vs_naive_high_volume.csv`](data/sample/weather_vs_naive_high_volume.csv).
 
 ## Layout
@@ -120,11 +126,11 @@ src/dengue_ml/          # installable package (uv / editable)
   data/                 # preprocessing, case features, NASA POWER weather
   forecasting/          # baselines, LightGBM, rolling-origin eval
   utils/                # mae / rmse / mase
-notebooks/              # 01_eda.ipynb; 02_baselines.ipynb
+notebooks/              # 01_eda; 02_baselines; 03_weather_covariates
 data/reference/         # RDHS centroids for weather points
 data/raw/               # full extracts + nasa_power cache (gitignored)
 data/processed/         # analysis-ready CSVs (gitignored)
-data/sample/            # tracked samples, Module 1 metrics/plots
+data/sample/            # tracked samples + Module 1/2 metrics/plots
 models/                 # weights (gitignored)
 ```
 
