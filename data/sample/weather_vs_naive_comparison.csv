@@ -1,0 +1,3 @@
+model,mae,rmse,mase,delta_mae_vs_naive,delta_rmse_vs_naive,delta_mase_vs_naive,beats_naive_mae,beats_naive_rmse,beats_naive_mase
+naive,12.94921451787649,15.963800976086686,1.834070108427445,0.0,0.0,0.0,False,False,False
+lightgbm,16.09148783326263,18.74378774820867,2.1361654832237753,3.1422733153861397,2.779986772121985,0.3020953747963304,False,False,False

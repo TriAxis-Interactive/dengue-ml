@@ -7,9 +7,14 @@ from collections.abc import Iterable
 import numpy as np
 import pandas as pd
 
-from dengue_ml.data.feature_engineering import build_case_feature_frame
+from dengue_ml.data.feature_engineering import (
+    build_case_feature_frame,
+    build_case_weather_feature_frame,
+)
 from dengue_ml.forecasting.baselines import DEFAULT_SEASONALITY, add_baseline_forecasts
 from dengue_ml.forecasting.train_lgbm import (
+    CASE_FEATURE_COLS,
+    CASE_WEATHER_FEATURE_COLS,
     fit_direct_horizon_models,
     predict_direct_horizon_cases,
 )
@@ -119,6 +124,7 @@ def evaluate_case_models_rolling_origin(
     models: Iterable[str] = ("naive", "seasonal_naive", "lightgbm"),
     lgbm_params: dict | None = None,
     blend_with_naive: float = 0.35,
+    weather: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """
     Expanding-window rolling-origin eval on a shared calendar.
@@ -126,6 +132,7 @@ def evaluate_case_models_rolling_origin(
     - naive / seasonal_naive: shift baselines on each series
     - lightgbm: pooled direct multi-horizon Δcases models (ŷ = last + Δ)
     - ets: fast drift + seasonal-naïve blend
+    - weather: optional weekly RDHS weather for leak-free lag covariates
     """
     model_list = list(models)
     unknown = [m for m in model_list if m not in SUPPORTED_MODELS]
@@ -134,10 +141,16 @@ def evaluate_case_models_rolling_origin(
 
     need_features = "lightgbm" in model_list
     need_baselines = any(m in BASELINE_PRED_COLS for m in model_list)
+    feature_cols = (
+        CASE_WEATHER_FEATURE_COLS if weather is not None else CASE_FEATURE_COLS
+    )
 
     panel = df.copy()
     if need_features:
-        panel = build_case_feature_frame(panel)
+        if weather is not None:
+            panel = build_case_weather_feature_frame(panel, weather)
+        else:
+            panel = build_case_feature_frame(panel)
     if need_baselines or "ets" in model_list or "lightgbm" in model_list:
         panel = add_baseline_forecasts(
             panel,
@@ -155,7 +168,8 @@ def evaluate_case_models_rolling_origin(
     )
 
     rows: list[dict[str, object]] = []
-    lgbm_overrides = lgbm_params or {}
+    lgbm_overrides = dict(lgbm_params or {})
+    lgbm_overrides.setdefault("feature_cols", feature_cols)
 
     for origin in origins:
         cutoff = pd.Timestamp(dates[origin - 1])
@@ -179,6 +193,7 @@ def evaluate_case_models_rolling_origin(
                 horizon=horizon,
                 value_col=value_col,
                 blend_with_naive=blend_with_naive,
+                feature_cols=feature_cols,
             )
             for rec in pred_long.itertuples(index=False):
                 lgbm_pred_map[(rec.rdhs_code, int(rec.horizon_step))] = float(
@@ -380,6 +395,7 @@ def point_forecasts_for_unit(
     models: Iterable[str] = ("naive", "seasonal_naive", "lightgbm"),
     lgbm_params: dict | None = None,
     blend_with_naive: float = 0.35,
+    weather: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Actual vs predicted case counts for one unit at one calendar origin."""
     model_list = list(models)
@@ -387,7 +403,13 @@ def point_forecasts_for_unit(
     if unknown:
         raise ValueError(f"Unknown models: {unknown}")
 
-    panel = build_case_feature_frame(df)
+    feature_cols = (
+        CASE_WEATHER_FEATURE_COLS if weather is not None else CASE_FEATURE_COLS
+    )
+    if weather is not None:
+        panel = build_case_weather_feature_frame(df, weather)
+    else:
+        panel = build_case_feature_frame(df)
     panel = add_baseline_forecasts(
         panel,
         group_col=group_col,
@@ -433,12 +455,14 @@ def point_forecasts_for_unit(
     if "seasonal_naive" in model_list:
         out["pred_seasonal_naive"] = test["pred_seasonal_naive"].to_numpy()
     if "lightgbm" in model_list:
+        lgbm_overrides = dict(lgbm_params or {})
+        lgbm_overrides.setdefault("feature_cols", feature_cols)
         models_h = fit_direct_horizon_models(
             train,
             horizon=horizon,
             group_col=group_col,
             value_col=value_col,
-            **(lgbm_params or {}),
+            **lgbm_overrides,
         )
         pred_long = predict_direct_horizon_cases(
             models_h,
@@ -446,6 +470,7 @@ def point_forecasts_for_unit(
             horizon=horizon,
             value_col=value_col,
             blend_with_naive=blend_with_naive,
+            feature_cols=feature_cols,
         )
         unit_pred = pred_long.loc[
             pred_long["rdhs_code"] == rdhs_code, ["horizon_step", "pred_lightgbm"]

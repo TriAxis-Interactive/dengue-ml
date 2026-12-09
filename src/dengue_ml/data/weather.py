@@ -198,6 +198,7 @@ def build_processed_weekly_weather(
     sample_path: str | Path = DEFAULT_SAMPLE_OUT,
     centroids_path: str | Path = DEFAULT_CENTROIDS,
     cache_dir: str | Path = DEFAULT_CACHE_DIR,
+    pause_s: float = 0.4,
 ) -> pd.DataFrame:
     """Load cleaned cases, build weekly weather, and persist outputs."""
     cases = pd.read_csv(cases_path, parse_dates=["start_date", "end_date"])
@@ -205,6 +206,7 @@ def build_processed_weekly_weather(
         cases,
         centroids_path=centroids_path,
         cache_dir=cache_dir,
+        pause_s=pause_s,
     )
     save_weekly_weather(weather, out_path, sample_path=sample_path)
     return weather

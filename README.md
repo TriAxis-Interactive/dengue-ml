@@ -30,8 +30,8 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Sample excerpt (tracked) | Done | `data/sample/weekly_cases_sample.csv` |
 | Module 1 baselines (lags / naïve / seasonal-naïve / rolling-origin) | **Closed** (`feat/forecast-baseline-lags`) | `forecasting/baselines.py`, `evaluate.py`, `02_baselines.ipynb` |
 | Case-only LightGBM / ETS (same validation) | Done — **did not beat naïve MAE** | `forecasting/train_lgbm.py`, fast ETS in `evaluate.py` |
-| Weather ingest (NASA POWER → weekly RDHS) | In progress (`feat/forecast-weather-covariates`) | `data/weather*.py`, `data/reference/rdhs_centroids.csv` |
-| Weather lag features + re-score vs naïve | Next | Same rolling-origin protocol as Module 1 |
+| Weather ingest (NASA POWER → weekly RDHS) | Done (`feat/forecast-weather-covariates`) | `data/weather*.py`, `data/reference/rdhs_centroids.csv` |
+| Weather lag features + re-score vs naïve | Done — **still does not beat naïve MAE** | leak-free lags in `feature_engineering.py`; `data/sample/weather_vs_naive_comparison.csv` |
 
 ### Module 1 verdict
 
@@ -75,6 +75,19 @@ Rebuild weekly weather from NASA POWER (uses `data/reference/rdhs_centroids.csv`
 ```bash
 uv run python -c "from pathlib import Path; from dengue_ml.data.weather import build_processed_weekly_weather; build_processed_weekly_weather(Path('data/processed/weekly_cases_clean.csv'))"
 ```
+
+### Module 2 weather covariates (so far)
+
+Leak-free weather lags (`rainfall` / `temp` / `humidity` lag 0–4 + past-only 4-week rolling) joined to case features. Same rolling-origin protocol as Module 1.
+
+| Model | MAE | Beats naïve MAE? |
+|-------|----:|:-----------------|
+| **naïve** | **12.95** | — |
+| LightGBM + weather | 16.09 | No |
+
+![Module 2 block MAE](data/sample/module2_mae_by_model.png)
+
+![Module 2 MAE by horizon](data/sample/module2_mae_by_horizon.png)
 
 ## Layout
 

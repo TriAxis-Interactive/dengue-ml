@@ -17,8 +17,10 @@ from .evaluate import (
 )
 from .train_lgbm import (
     CASE_FEATURE_COLS,
+    CASE_WEATHER_FEATURE_COLS,
     CATEGORICAL_FEATURES,
     DEFAULT_LGBM_PARAMS,
+    WEATHER_FEATURE_COLS,
     fit_direct_horizon_models,
     fit_lgbm_on_cases,
     make_lgbm_regressor,
@@ -28,9 +30,11 @@ from .train_lgbm import (
 
 __all__ = [
     "CASE_FEATURE_COLS",
+    "CASE_WEATHER_FEATURE_COLS",
     "CATEGORICAL_FEATURES",
     "DEFAULT_LGBM_PARAMS",
     "DEFAULT_SEASONALITY",
+    "WEATHER_FEATURE_COLS",
     "add_baseline_forecasts",
     "evaluate_baselines_rolling_origin",
     "evaluate_case_models_rolling_origin",
