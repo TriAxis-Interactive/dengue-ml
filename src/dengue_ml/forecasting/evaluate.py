@@ -7,9 +7,14 @@ from collections.abc import Iterable
 import numpy as np
 import pandas as pd
 
-from dengue_ml.data.feature_engineering import build_case_feature_frame
+from dengue_ml.data.feature_engineering import (
+    build_case_feature_frame,
+    build_case_weather_feature_frame,
+)
 from dengue_ml.forecasting.baselines import DEFAULT_SEASONALITY, add_baseline_forecasts
 from dengue_ml.forecasting.train_lgbm import (
+    CASE_FEATURE_COLS,
+    CASE_WEATHER_FEATURE_COLS,
     fit_direct_horizon_models,
     predict_direct_horizon_cases,
 )
@@ -20,7 +25,13 @@ BASELINE_PRED_COLS = {
     "seasonal_naive": "pred_seasonal_naive",
 }
 
-SUPPORTED_MODELS = ("naive", "seasonal_naive", "lightgbm", "ets")
+SUPPORTED_MODELS = (
+    "naive",
+    "seasonal_naive",
+    "lightgbm",
+    "hybrid_h1_naive",
+    "ets",
+)
 
 
 def _expanding_origins(
@@ -119,26 +130,40 @@ def evaluate_case_models_rolling_origin(
     models: Iterable[str] = ("naive", "seasonal_naive", "lightgbm"),
     lgbm_params: dict | None = None,
     blend_with_naive: float = 0.35,
+    hybrid_h1_blend: float = 0.7,
+    weather: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """
     Expanding-window rolling-origin eval on a shared calendar.
 
     - naive / seasonal_naive: shift baselines on each series
     - lightgbm: pooled direct multi-horizon Δcases models (ŷ = last + Δ)
+    - hybrid_h1_naive: LightGBM for h=1, lag-1 naïve for h>=2
     - ets: fast drift + seasonal-naïve blend
+    - weather: optional weekly RDHS weather for leak-free lag covariates
     """
     model_list = list(models)
     unknown = [m for m in model_list if m not in SUPPORTED_MODELS]
     if unknown:
         raise ValueError(f"Unknown models: {unknown}")
 
-    need_features = "lightgbm" in model_list
-    need_baselines = any(m in BASELINE_PRED_COLS for m in model_list)
+    need_lgbm = "lightgbm" in model_list or "hybrid_h1_naive" in model_list
+    need_features = need_lgbm
+    need_baselines = (
+        any(m in BASELINE_PRED_COLS for m in model_list)
+        or "hybrid_h1_naive" in model_list
+    )
+    feature_cols = (
+        CASE_WEATHER_FEATURE_COLS if weather is not None else CASE_FEATURE_COLS
+    )
 
     panel = df.copy()
     if need_features:
-        panel = build_case_feature_frame(panel)
-    if need_baselines or "ets" in model_list or "lightgbm" in model_list:
+        if weather is not None:
+            panel = build_case_weather_feature_frame(panel, weather)
+        else:
+            panel = build_case_feature_frame(panel)
+    if need_baselines or "ets" in model_list or need_lgbm:
         panel = add_baseline_forecasts(
             panel,
             group_col=group_col,
@@ -155,7 +180,8 @@ def evaluate_case_models_rolling_origin(
     )
 
     rows: list[dict[str, object]] = []
-    lgbm_overrides = lgbm_params or {}
+    lgbm_overrides = dict(lgbm_params or {})
+    lgbm_overrides.setdefault("feature_cols", feature_cols)
 
     for origin in origins:
         cutoff = pd.Timestamp(dates[origin - 1])
@@ -165,7 +191,8 @@ def evaluate_case_models_rolling_origin(
         origin_rows = panel.loc[panel["start_date"] == cutoff].copy()
 
         lgbm_pred_map: dict[tuple[object, int], float] = {}
-        if "lightgbm" in model_list:
+        hybrid_h1_map: dict[object, float] = {}
+        if need_lgbm:
             models_h = fit_direct_horizon_models(
                 train,
                 horizon=horizon,
@@ -173,17 +200,31 @@ def evaluate_case_models_rolling_origin(
                 value_col=value_col,
                 **lgbm_overrides,
             )
-            pred_long = predict_direct_horizon_cases(
-                models_h,
-                origin_rows,
-                horizon=horizon,
-                value_col=value_col,
-                blend_with_naive=blend_with_naive,
-            )
-            for rec in pred_long.itertuples(index=False):
-                lgbm_pred_map[(rec.rdhs_code, int(rec.horizon_step))] = float(
-                    rec.pred_lightgbm
+            if "lightgbm" in model_list:
+                pred_long = predict_direct_horizon_cases(
+                    models_h,
+                    origin_rows,
+                    horizon=horizon,
+                    value_col=value_col,
+                    blend_with_naive=blend_with_naive,
+                    feature_cols=feature_cols,
                 )
+                for rec in pred_long.itertuples(index=False):
+                    lgbm_pred_map[(rec.rdhs_code, int(rec.horizon_step))] = float(
+                        rec.pred_lightgbm
+                    )
+            if "hybrid_h1_naive" in model_list:
+                pred_h1 = predict_direct_horizon_cases(
+                    models_h,
+                    origin_rows,
+                    horizon=max(horizon, 1),
+                    value_col=value_col,
+                    blend_with_naive=hybrid_h1_blend,
+                    feature_cols=feature_cols,
+                )
+                for rec in pred_h1.itertuples(index=False):
+                    if int(rec.horizon_step) == 1:
+                        hybrid_h1_map[rec.rdhs_code] = float(rec.pred_lightgbm)
 
         for unit, g_test in test.groupby(group_col, sort=True):
             g_test = g_test.sort_values("start_date", kind="mergesort")
@@ -214,6 +255,16 @@ def evaluate_case_models_rolling_origin(
                         lgbm_pred_map.get((unit, h), np.nan)
                         for h in range(1, horizon + 1)
                     ]
+                    y_pred = pd.Series(preds, index=g_test.index)
+                    scale = 1
+                elif model_name == "hybrid_h1_naive":
+                    naive_vals = g_test["pred_naive"].to_numpy(dtype=float)
+                    preds = []
+                    for h in range(1, horizon + 1):
+                        if h == 1:
+                            preds.append(hybrid_h1_map.get(unit, np.nan))
+                        else:
+                            preds.append(float(naive_vals[h - 1]))
                     y_pred = pd.Series(preds, index=g_test.index)
                     scale = 1
                 else:
@@ -380,6 +431,8 @@ def point_forecasts_for_unit(
     models: Iterable[str] = ("naive", "seasonal_naive", "lightgbm"),
     lgbm_params: dict | None = None,
     blend_with_naive: float = 0.35,
+    hybrid_h1_blend: float = 0.7,
+    weather: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Actual vs predicted case counts for one unit at one calendar origin."""
     model_list = list(models)
@@ -387,7 +440,13 @@ def point_forecasts_for_unit(
     if unknown:
         raise ValueError(f"Unknown models: {unknown}")
 
-    panel = build_case_feature_frame(df)
+    feature_cols = (
+        CASE_WEATHER_FEATURE_COLS if weather is not None else CASE_FEATURE_COLS
+    )
+    if weather is not None:
+        panel = build_case_weather_feature_frame(df, weather)
+    else:
+        panel = build_case_feature_frame(df)
     panel = add_baseline_forecasts(
         panel,
         group_col=group_col,
@@ -432,20 +491,29 @@ def point_forecasts_for_unit(
         out["pred_naive"] = test["pred_naive"].to_numpy()
     if "seasonal_naive" in model_list:
         out["pred_seasonal_naive"] = test["pred_seasonal_naive"].to_numpy()
-    if "lightgbm" in model_list:
+
+    need_lgbm = "lightgbm" in model_list or "hybrid_h1_naive" in model_list
+    models_h = None
+    if need_lgbm:
+        lgbm_overrides = dict(lgbm_params or {})
+        lgbm_overrides.setdefault("feature_cols", feature_cols)
         models_h = fit_direct_horizon_models(
             train,
             horizon=horizon,
             group_col=group_col,
             value_col=value_col,
-            **(lgbm_params or {}),
+            **lgbm_overrides,
         )
+
+    if "lightgbm" in model_list:
+        assert models_h is not None
         pred_long = predict_direct_horizon_cases(
             models_h,
             origin_rows,
             horizon=horizon,
             value_col=value_col,
             blend_with_naive=blend_with_naive,
+            feature_cols=feature_cols,
         )
         unit_pred = pred_long.loc[
             pred_long["rdhs_code"] == rdhs_code, ["horizon_step", "pred_lightgbm"]
@@ -454,6 +522,29 @@ def point_forecasts_for_unit(
         out["pred_lightgbm"] = out["horizon_step"].map(
             unit_pred.set_index("horizon_step")["pred_lightgbm"]
         )
+    if "hybrid_h1_naive" in model_list:
+        assert models_h is not None
+        pred_h1 = predict_direct_horizon_cases(
+            models_h,
+            origin_rows,
+            horizon=max(horizon, 1),
+            value_col=value_col,
+            blend_with_naive=hybrid_h1_blend,
+            feature_cols=feature_cols,
+        )
+        unit_h1 = pred_h1.loc[
+            (pred_h1["rdhs_code"] == rdhs_code) & (pred_h1["horizon_step"] == 1),
+            "pred_lightgbm",
+        ]
+        h1_val = float(unit_h1.iloc[-1]) if not unit_h1.empty else float("nan")
+        naive_vals = test["pred_naive"].to_numpy(dtype=float)
+        hybrid = []
+        for h in range(1, len(test) + 1):
+            if h == 1:
+                hybrid.append(h1_val)
+            else:
+                hybrid.append(float(naive_vals[h - 1]))
+        out["pred_hybrid_h1_naive"] = hybrid
     if "ets" in model_list:
         y_train = train.loc[train[group_col] == rdhs_code, value_col]
         out["pred_ets"] = _ets_forecast(

@@ -30,7 +30,9 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Sample excerpt (tracked) | Done | `data/sample/weekly_cases_sample.csv` |
 | Module 1 baselines (lags / naïve / seasonal-naïve / rolling-origin) | **Closed** (`feat/forecast-baseline-lags`) | `forecasting/baselines.py`, `evaluate.py`, `02_baselines.ipynb` |
 | Case-only LightGBM / ETS (same validation) | Done — **did not beat naïve MAE** | `forecasting/train_lgbm.py`, fast ETS in `evaluate.py` |
-| Weather features | Next | New branch after Module 1 merge (ADR 002) |
+| Weather ingest (NASA POWER → weekly RDHS) | Done (`feat/forecast-weather-covariates`) | `data/weather*.py`, `data/reference/rdhs_centroids.csv` |
+| Weather lag features + re-score vs naïve | Done — full-horizon weather LGBM loses | leak-free lags in `feature_engineering.py` |
+| Hybrid h=1 LGBM + naïve h≥2 | Done — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; `data/sample/weather_vs_naive_comparison.csv` |
 
 ### Module 1 verdict
 
@@ -63,23 +65,77 @@ LightGBM nearly ties naïve at h=1, then loses as the horizon grows (h=4 is much
 
 The cleaned panel is keyed by **`rdhs_code`** (26 RDHS units, Kalmunai = `KLM`), aligned with `dengue-shared` `constants/rdhs.json`. Admin API `districtCode` (25) stays in shared for product contracts.
 
-Rebuild the processed file:
+Rebuild the processed case file:
 
 ```bash
 uv run python -c "from pathlib import Path; from dengue_ml.data.preprocessing import build_processed_weekly_cases; r=Path('.'); build_processed_weekly_cases(r/'data/raw/srilanka_weekly_data.xlsx', r/'data/processed/weekly_cases_clean.csv', sample_path=r/'data/sample/weekly_cases_sample.csv')"
 ```
 
+Rebuild weekly weather from NASA POWER (uses `data/reference/rdhs_centroids.csv`; caches daily chunks under `data/raw/nasa_power/`):
+
+```bash
+uv run python -c "from pathlib import Path; from dengue_ml.data.weather import build_processed_weekly_weather; build_processed_weekly_weather(Path('data/processed/weekly_cases_clean.csv'))"
+```
+
+### Module 2 weather covariates
+
+Leak-free weather lags (`rainfall` / `temp` / `humidity` lag 0–4 + past-only 4-week rolling) joined to case features. Same rolling-origin protocol as Module 1 (`min_train=104`, `horizon=4`, `step=13`).
+
+Ablation showed full-horizon weather LightGBM still loses on MAE; the win comes from **`hybrid_h1_naive`**: weather LightGBM blended with naïve at **h=1 only** (`hybrid_h1_blend=0.7`), then lag-1 naïve for **h≥2**. Narrative notebook: [`notebooks/03_weather_covariates.ipynb`](notebooks/03_weather_covariates.ipynb).
+
+**Module 2 champion (block MAE):** `hybrid_h1_naive` ≈ **12.9415** vs naïve ≈ **12.9492**.
+
+#### Overall (all RDHS)
+
+| Model | MAE | Beats naïve MAE? |
+|-------|----:|:-----------------|
+| **hybrid_h1_naive** | **12.94** | **Yes** |
+| naïve | 12.95 | — |
+| LightGBM + weather (all h) | 16.09 | No |
+| Seasonal-naïve | 35.60 | No |
+
+#### By horizon (MAE)
+
+| h | naïve | hybrid_h1_naive | LightGBM + weather | Seasonal-naïve |
+|--:|------:|----------------:|-------------------:|---------------:|
+| 1 | 11.08 | **11.05** | 11.08 | 32.32 |
+| 2 | 13.32 | 13.32 | 15.63 | 35.83 |
+| 3 | 14.67 | 14.67 | 17.29 | 35.77 |
+| 4 | 12.73 | 12.73 | 20.37 | 38.49 |
+
+#### High-volume RDHS (top quartile: COL, GAM, KAN, KAL, JAF, KUR, RAT)
+
+| Model | MAE | Beats naïve MAE? |
+|-------|----:|:-----------------|
+| **hybrid_h1_naive** | **26.46** | **Yes** |
+| naïve | 26.47 | — |
+| LightGBM + weather (all h) | 35.24 | No |
+| Seasonal-naïve | 80.18 | No |
+
+![Module 2 block MAE](data/sample/module2_mae_by_model.png)
+
+![Module 2 MAE by horizon](data/sample/module2_mae_by_horizon.png)
+
+![Module 2 high-volume MAE by horizon](data/sample/module2_mae_high_volume_by_horizon.png)
+
+#### Example point forecasts (COL, hybrid vs naïve / weather LightGBM)
+
+![COL latest-origin actual vs naïve / hybrid / weather LightGBM](data/sample/module2_point_forecasts_COL.png)
+
+Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_comparison.csv), [`weather_vs_naive_high_volume.csv`](data/sample/weather_vs_naive_high_volume.csv), ablation [`forecast_beat_naive_ablation.csv`](data/sample/forecast_beat_naive_ablation.csv).
+
 ## Layout
 
 ```text
 src/dengue_ml/          # installable package (uv / editable)
-  data/                 # preprocessing + case-only feature engineering
+  data/                 # preprocessing, case features, NASA POWER weather
   forecasting/          # baselines, LightGBM, rolling-origin eval
   utils/                # mae / rmse / mase
-notebooks/              # 01_eda.ipynb; 02_baselines.ipynb
-data/raw/               # full extracts (gitignored)
+notebooks/              # 01_eda; 02_baselines; 03_weather_covariates
+data/reference/         # RDHS centroids for weather points
+data/raw/               # full extracts + nasa_power cache (gitignored)
 data/processed/         # analysis-ready CSVs (gitignored)
-data/sample/            # tracked samples, Module 1 metrics/plots
+data/sample/            # tracked samples + Module 1/2 metrics/plots
 models/                 # weights (gitignored)
 ```
 

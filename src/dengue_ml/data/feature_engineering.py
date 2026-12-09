@@ -1,4 +1,8 @@
-"""Case-only features for Module 1 baselines (no weather — ADR 002)."""
+"""Case and weather features for forecasting (ADR 002).
+
+Weather joins are week-aligned to the case panel. Lags / rolling windows only
+use information available at week t (never future weather).
+"""
 
 from __future__ import annotations
 
@@ -9,6 +13,9 @@ import pandas as pd
 
 DEFAULT_LAGS = (1, 2, 3, 4, 52)
 DEFAULT_ROLLING_WINDOWS = (4, 8, 12)
+DEFAULT_WEATHER_LAGS = (0, 1, 2, 4)
+DEFAULT_WEATHER_ROLLING_WINDOWS = (4,)
+WEATHER_VALUE_COLS = ("rainfall_mm", "temp_c", "humidity_pct")
 
 
 def load_processed_weekly_cases(path: str | Path) -> pd.DataFrame:
@@ -112,4 +119,158 @@ def build_case_feature_frame(
     out = add_case_lags(out, lags=lags)
     out = add_rolling_case_features(out, windows=rolling_windows)
     out = add_change_and_outbreak_features(out)
+    return out
+
+
+def load_processed_weekly_weather(path: str | Path) -> pd.DataFrame:
+    """Load weekly RDHS weather written by the NASA POWER ingest."""
+    df = pd.read_csv(path, parse_dates=["start_date", "end_date"])
+    required = {
+        "rdhs_code",
+        "start_date",
+        "end_date",
+        "rainfall_mm",
+        "temp_c",
+        "humidity_pct",
+    }
+    missing = sorted(required - set(df.columns))
+    if missing:
+        raise ValueError(f"Missing weather columns: {missing}")
+    return df.sort_values(["rdhs_code", "start_date"], kind="mergesort").reset_index(
+        drop=True
+    )
+
+
+def join_weekly_weather(
+    cases: pd.DataFrame,
+    weather: pd.DataFrame,
+    *,
+    group_col: str = "rdhs_code",
+) -> pd.DataFrame:
+    """
+    Attach same-week weather to the case panel by rdhs_code + year/week/start_date.
+
+    No forward fill: unmatched weeks stay NaN.
+    """
+    keys = [group_col, "year", "week", "start_date"]
+    weather_cols = [*keys, *WEATHER_VALUE_COLS]
+    missing_w = [c for c in weather_cols if c not in weather.columns]
+    if missing_w:
+        raise ValueError(f"Weather frame missing columns: {missing_w}")
+    missing_c = [c for c in keys if c not in cases.columns]
+    if missing_c:
+        raise ValueError(f"Case frame missing join keys: {missing_c}")
+    w = weather.loc[:, weather_cols].drop_duplicates(subset=keys, keep="last")
+    out = cases.merge(w, on=keys, how="left", validate="many_to_one")
+    return out
+
+
+def add_weather_lags(
+    df: pd.DataFrame,
+    *,
+    lags: tuple[int, ...] = DEFAULT_WEATHER_LAGS,
+    value_cols: tuple[str, ...] = WEATHER_VALUE_COLS,
+    group_col: str = "rdhs_code",
+) -> pd.DataFrame:
+    """
+    Within-series weather lags. Lag 0 is the same week as the row (known at t);
+    lag k>0 is weather from week t-k only.
+    """
+    missing = [c for c in value_cols if c not in df.columns]
+    if missing:
+        raise ValueError(f"Join weather before lags; missing {missing}")
+
+    out = (
+        df.sort_values([group_col, "start_date"], kind="mergesort")
+        .reset_index(drop=True)
+        .copy()
+    )
+    for col in value_cols:
+        prefix = col.replace("_mm", "").replace("_pct", "").replace("_c", "")
+        # rainfall_mm -> rainfall, temp_c -> temp, humidity_pct -> humidity
+        if col == "rainfall_mm":
+            prefix = "rainfall"
+        elif col == "temp_c":
+            prefix = "temp"
+        elif col == "humidity_pct":
+            prefix = "humidity"
+        grouped = out.groupby(group_col, sort=False)[col]
+        for lag in lags:
+            if lag < 0:
+                raise ValueError(f"weather lag must be >= 0, got {lag}")
+            out[f"{prefix}_lag_{lag}"] = grouped.shift(lag) if lag > 0 else out[col]
+    return out
+
+
+def add_weather_rolling_features(
+    df: pd.DataFrame,
+    *,
+    windows: tuple[int, ...] = DEFAULT_WEATHER_ROLLING_WINDOWS,
+    group_col: str = "rdhs_code",
+) -> pd.DataFrame:
+    """Past-only rolling weather ending at t-1 (shift 1 before rolling)."""
+    if "rainfall_mm" not in df.columns or "temp_c" not in df.columns:
+        raise ValueError("Join weather before rolling features")
+
+    out = (
+        df.sort_values([group_col, "start_date"], kind="mergesort")
+        .reset_index(drop=True)
+        .copy()
+    )
+    rain = out.groupby(group_col, sort=False)["rainfall_mm"]
+    temp = out.groupby(group_col, sort=False)["temp_c"]
+    for window in windows:
+        if window < 1:
+            raise ValueError(f"window must be >= 1, got {window}")
+        out[f"rainfall_roll_sum_{window}"] = rain.transform(
+            lambda s: s.shift(1).rolling(window, min_periods=window).sum()
+        )
+        out[f"rainfall_roll_mean_{window}"] = rain.transform(
+            lambda s: s.shift(1).rolling(window, min_periods=window).mean()
+        )
+        out[f"temp_roll_mean_{window}"] = temp.transform(
+            lambda s: s.shift(1).rolling(window, min_periods=window).mean()
+        )
+    return out
+
+
+def weather_feature_columns(
+    *,
+    lags: tuple[int, ...] = DEFAULT_WEATHER_LAGS,
+    rolling_windows: tuple[int, ...] = DEFAULT_WEATHER_ROLLING_WINDOWS,
+) -> tuple[str, ...]:
+    """Column names produced by add_weather_lags + add_weather_rolling_features."""
+    lag_cols = tuple(
+        f"{prefix}_lag_{lag}"
+        for prefix in ("rainfall", "temp", "humidity")
+        for lag in lags
+    )
+    roll_cols = tuple(
+        name
+        for window in rolling_windows
+        for name in (
+            f"rainfall_roll_sum_{window}",
+            f"rainfall_roll_mean_{window}",
+            f"temp_roll_mean_{window}",
+        )
+    )
+    return lag_cols + roll_cols
+
+
+def build_case_weather_feature_frame(
+    cases: pd.DataFrame,
+    weather: pd.DataFrame,
+    *,
+    lags: tuple[int, ...] = DEFAULT_LAGS,
+    rolling_windows: tuple[int, ...] = DEFAULT_ROLLING_WINDOWS,
+    weather_lags: tuple[int, ...] = DEFAULT_WEATHER_LAGS,
+    weather_rolling_windows: tuple[int, ...] = DEFAULT_WEATHER_ROLLING_WINDOWS,
+) -> pd.DataFrame:
+    """Case features plus leak-free weather lags/rolling covariates."""
+    out = build_case_feature_frame(
+        cases, lags=lags, rolling_windows=rolling_windows
+    )
+    out = join_weekly_weather(out, weather)
+    out = add_weather_lags(out, lags=weather_lags)
+    out = add_weather_rolling_features(out, windows=weather_rolling_windows)
     return out

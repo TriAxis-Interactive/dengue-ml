@@ -14,7 +14,11 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
-from dengue_ml.data.feature_engineering import DEFAULT_LAGS, DEFAULT_ROLLING_WINDOWS
+from dengue_ml.data.feature_engineering import (
+    DEFAULT_LAGS,
+    DEFAULT_ROLLING_WINDOWS,
+    weather_feature_columns,
+)
 
 CASE_FEATURE_COLS: tuple[str, ...] = (
     "month",
@@ -28,6 +32,9 @@ CASE_FEATURE_COLS: tuple[str, ...] = (
     "cases_yoy_change",
     "outbreak_flag",
 )
+
+WEATHER_FEATURE_COLS: tuple[str, ...] = weather_feature_columns()
+CASE_WEATHER_FEATURE_COLS: tuple[str, ...] = CASE_FEATURE_COLS + WEATHER_FEATURE_COLS
 
 CATEGORICAL_FEATURES: tuple[str, ...] = ("rdhs_code",)
 

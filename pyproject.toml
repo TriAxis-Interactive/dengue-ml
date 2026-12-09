@@ -3,6 +3,7 @@ name = "dengue-ml"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.29.0",
     "lightgbm>=4.7.0",
     "matplotlib>=3.11.2",
     "openpyxl>=3.1.5",
