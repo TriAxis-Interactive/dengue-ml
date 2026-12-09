@@ -74,14 +74,12 @@ uv run python -c "from pathlib import Path; from dengue_ml.data.preprocessing im
 ```text
 src/dengue_ml/          # installable package (uv / editable)
   data/                 # preprocessing + case-only feature engineering
-  forecasting/          # baselines + rolling-origin eval (models later)
-  cnn/                  # habitat CNN stubs
+  forecasting/          # baselines, LightGBM, rolling-origin eval
   utils/                # mae / rmse / mase
 notebooks/              # 01_eda.ipynb; 02_baselines.ipynb
 data/raw/               # full extracts (gitignored)
 data/processed/         # analysis-ready CSVs (gitignored)
-data/sample/            # small tracked samples
-configs/                # experiment configs
+data/sample/            # tracked samples, Module 1 metrics/plots
 models/                 # weights (gitignored)
 ```
 
