@@ -30,9 +30,10 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Sample excerpt (tracked) | Done | `data/sample/weekly_cases_sample.csv` |
 | Module 1 baselines (lags / naïve / seasonal-naïve / rolling-origin) | **Closed** (`feat/forecast-baseline-lags`) | `forecasting/baselines.py`, `evaluate.py`, `02_baselines.ipynb` |
 | Case-only LightGBM / ETS (same validation) | Done — **did not beat naïve MAE** | `forecasting/train_lgbm.py`, fast ETS in `evaluate.py` |
-| Weather ingest (NASA POWER → weekly RDHS) | Done (`feat/forecast-weather-covariates`) | `data/weather*.py`, `data/reference/rdhs_centroids.csv` |
+| Weather ingest (NASA POWER → weekly RDHS) | **Closed** (merged `feat/forecast-weather-covariates`) | `data/weather*.py`, `data/reference/rdhs_centroids.csv` |
 | Weather lag features + re-score vs naïve | Done — full-horizon weather LGBM loses | leak-free lags in `feature_engineering.py` |
-| Hybrid h=1 LGBM + naïve h≥2 | Done — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; `data/sample/weather_vs_naive_comparison.csv` |
+| Hybrid h=1 LGBM + naïve h≥2 | **Closed** — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; ADR 007 in `dengue-shared` |
+| Forecast export → backend (ADR 003) | **Next** | Not started |
 
 ### Module 1 verdict
 
@@ -79,6 +80,8 @@ uv run python -c "from pathlib import Path; from dengue_ml.data.weather import b
 
 ### Module 2 weather covariates
 
+**Closed** on `main` (PR #4). Decision record: [`dengue-shared` ADR 007](https://github.com/TriAxis-Interactive/dengue-shared/blob/main/docs/decisions/007-module2-weather-hybrid-champion.md).
+
 Leak-free weather lags (`rainfall` / `temp` / `humidity` lag 0–4 + past-only 4-week rolling) joined to case features. Same rolling-origin protocol as Module 1 (`min_train=104`, `horizon=4`, `step=13`).
 
 Ablation showed full-horizon weather LightGBM still loses on MAE; the win comes from **`hybrid_h1_naive`**: weather LightGBM blended with naïve at **h=1 only** (`hybrid_h1_blend=0.7`), then lag-1 naïve for **h≥2**. Narrative notebook: [`notebooks/03_weather_covariates.ipynb`](notebooks/03_weather_covariates.ipynb).
@@ -94,6 +97,10 @@ Ablation showed full-horizon weather LightGBM still loses on MAE; the win comes 
 | LightGBM + weather (all h) | 16.09 | No |
 | Seasonal-naïve | 35.60 | No |
 
+#### Block MAE (hybrid wins)
+
+![Module 2 block MAE](data/sample/module2_mae_by_model.png)
+
 #### By horizon (MAE)
 
 | h | naïve | hybrid_h1_naive | LightGBM + weather | Seasonal-naïve |
@@ -102,6 +109,10 @@ Ablation showed full-horizon weather LightGBM still loses on MAE; the win comes 
 | 2 | 13.32 | 13.32 | 15.63 | 35.83 |
 | 3 | 14.67 | 14.67 | 17.29 | 35.77 |
 | 4 | 12.73 | 12.73 | 20.37 | 38.49 |
+
+![Module 2 MAE by horizon](data/sample/module2_mae_by_horizon.png)
+
+Hybrid matches naïve for h≥2 by construction; the MAE edge is entirely from **h=1**. Full-horizon weather LightGBM diverges badly by h=4.
 
 #### High-volume RDHS (top quartile: COL, GAM, KAN, KAL, JAF, KUR, RAT)
 
@@ -112,10 +123,6 @@ Ablation showed full-horizon weather LightGBM still loses on MAE; the win comes 
 | LightGBM + weather (all h) | 35.24 | No |
 | Seasonal-naïve | 80.18 | No |
 
-![Module 2 block MAE](data/sample/module2_mae_by_model.png)
-
-![Module 2 MAE by horizon](data/sample/module2_mae_by_horizon.png)
-
 ![Module 2 high-volume MAE by horizon](data/sample/module2_mae_high_volume_by_horizon.png)
 
 #### Example point forecasts (COL, hybrid vs naïve / weather LightGBM)
@@ -123,6 +130,13 @@ Ablation showed full-horizon weather LightGBM still loses on MAE; the win comes 
 ![COL latest-origin actual vs naïve / hybrid / weather LightGBM](data/sample/module2_point_forecasts_COL.png)
 
 Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_comparison.csv), [`weather_vs_naive_high_volume.csv`](data/sample/weather_vs_naive_high_volume.csv), ablation [`forecast_beat_naive_ablation.csv`](data/sample/forecast_beat_naive_ablation.csv).
+
+#### Conclusions (Module 1–2)
+
+- Weekly dengue incidence is largely **persistence**; naïve remains the honest multi-step baseline (Module 1 plots above).
+- Weather + LightGBM help mainly at **h=1**; full-horizon LGBM is not the production forecaster (Module 2 horizon / COL plots).
+- Ship **horizon-aware** forecasts: hybrid (or ML) at 1 week, naïve (or strong shrink-to-naïve) at 2–4 weeks; prefer prediction **intervals** over chasing tiny MAE deltas.
+- Park further MAE hunting until new signal (e.g. spatial/neighbor lags) or intervals; next repo work is **export to backend** (ADR 003), not another TS model grid.
 
 ## Layout
 
