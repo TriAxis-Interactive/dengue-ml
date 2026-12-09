@@ -36,6 +36,8 @@ Per `dengue-shared` ADR 002 / ADR 006:
 
 **Naïve is the case-only champion on MAE** (rolling-origin: `min_train=104`, `horizon=4`, `step=13`).
 
+Notebooks remain the place to re-run experiments; **current champion metrics and plots live here** so the repo frontpage shows Module 1 without opening Jupyter. Replace these figures when a later module beats this bar.
+
 | Model | MAE | Beats naïve MAE? |
 |-------|----:|:-----------------|
 | **naïve** | **12.95** | — |
@@ -43,7 +45,21 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | ETS (drift + seasonal blend) | 26.79 | No |
 | Seasonal-naïve | 35.60 | No |
 
-Tracked comparison + plots: `data/sample/baseline_vs_naive_comparison.csv`, `module1_mae_by_model.png`, `module1_mae_by_horizon.png`, `module1_point_forecasts_COL.png`. Narrative notebook: `notebooks/02_baselines.ipynb`.
+Source table: [`data/sample/baseline_vs_naive_comparison.csv`](data/sample/baseline_vs_naive_comparison.csv). Reproducible narrative: [`notebooks/02_baselines.ipynb`](notebooks/02_baselines.ipynb).
+
+#### Block MAE (naïve wins)
+
+![Module 1 block MAE by model](data/sample/module1_mae_by_model.png)
+
+#### MAE by forecast horizon
+
+![Module 1 MAE by horizon step](data/sample/module1_mae_by_horizon.png)
+
+LightGBM nearly ties naïve at h=1, then loses as the horizon grows (h=4 is much worse).
+
+#### Example point forecasts (COL, latest origin)
+
+![COL latest-origin actual vs naïve / LightGBM / ETS](data/sample/module1_point_forecasts_COL.png)
 
 The cleaned panel is keyed by **`rdhs_code`** (26 RDHS units, Kalmunai = `KLM`), aligned with `dengue-shared` `constants/rdhs.json`. Admin API `districtCode` (25) stays in shared for product contracts.
 
