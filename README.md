@@ -78,16 +78,40 @@ uv run python -c "from pathlib import Path; from dengue_ml.data.weather import b
 
 ### Module 2 weather covariates (so far)
 
-Leak-free weather lags (`rainfall` / `temp` / `humidity` lag 0–4 + past-only 4-week rolling) joined to case features. Same rolling-origin protocol as Module 1.
+Leak-free weather lags (`rainfall` / `temp` / `humidity` lag 0–4 + past-only 4-week rolling) joined to case features. LightGBM uses weather; naïve / seasonal-naïve kept as references. Same rolling-origin protocol as Module 1 (`min_train=104`, `horizon=4`, `step=13`).
+
+#### Overall (all RDHS)
 
 | Model | MAE | Beats naïve MAE? |
 |-------|----:|:-----------------|
 | **naïve** | **12.95** | — |
 | LightGBM + weather | 16.09 | No |
+| Seasonal-naïve | 35.60 | No |
+
+#### By horizon (MAE)
+
+| h | naïve | LightGBM + weather | Seasonal-naïve |
+|--:|------:|-------------------:|---------------:|
+| 1 | 11.08 | 11.08 | 32.32 |
+| 2 | 13.32 | 15.63 | 35.83 |
+| 3 | 14.67 | 17.29 | 35.77 |
+| 4 | 12.73 | 20.37 | 38.49 |
+
+#### High-volume RDHS (top quartile: COL, GAM, KAN, KAL, JAF, KUR, RAT)
+
+| Model | MAE | Beats naïve MAE? |
+|-------|----:|:-----------------|
+| **naïve** | **26.47** | — |
+| LightGBM + weather | 35.24 | No |
+| Seasonal-naïve | 80.18 | No |
 
 ![Module 2 block MAE](data/sample/module2_mae_by_model.png)
 
 ![Module 2 MAE by horizon](data/sample/module2_mae_by_horizon.png)
+
+![Module 2 high-volume MAE by horizon](data/sample/module2_mae_high_volume_by_horizon.png)
+
+Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_comparison.csv), [`weather_vs_naive_high_volume.csv`](data/sample/weather_vs_naive_high_volume.csv).
 
 ## Layout
 

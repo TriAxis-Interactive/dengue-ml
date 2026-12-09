@@ -39,8 +39,11 @@ data/sample/*
 !data/sample/weekly_weather_sample.csv
 !data/sample/weather_vs_naive_comparison.csv
 !data/sample/weather_mae_by_horizon.csv
+!data/sample/weather_vs_naive_high_volume.csv
+!data/sample/weather_mae_high_volume_by_horizon.csv
 !data/sample/module2_mae_by_model.png
 !data/sample/module2_mae_by_horizon.png
+!data/sample/module2_mae_high_volume_by_horizon.png
 models/*
 !models/.gitkeep
 
