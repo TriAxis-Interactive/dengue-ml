@@ -30,7 +30,8 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Sample excerpt (tracked) | Done | `data/sample/weekly_cases_sample.csv` |
 | Module 1 baselines (lags / naïve / seasonal-naïve / rolling-origin) | **Closed** (`feat/forecast-baseline-lags`) | `forecasting/baselines.py`, `evaluate.py`, `02_baselines.ipynb` |
 | Case-only LightGBM / ETS (same validation) | Done — **did not beat naïve MAE** | `forecasting/train_lgbm.py`, fast ETS in `evaluate.py` |
-| Weather features | Next | New branch after Module 1 merge (ADR 002) |
+| Weather ingest (NASA POWER → weekly RDHS) | In progress (`feat/forecast-weather-covariates`) | `data/weather*.py`, `data/reference/rdhs_centroids.csv` |
+| Weather lag features + re-score vs naïve | Next | Same rolling-origin protocol as Module 1 |
 
 ### Module 1 verdict
 
@@ -63,21 +64,28 @@ LightGBM nearly ties naïve at h=1, then loses as the horizon grows (h=4 is much
 
 The cleaned panel is keyed by **`rdhs_code`** (26 RDHS units, Kalmunai = `KLM`), aligned with `dengue-shared` `constants/rdhs.json`. Admin API `districtCode` (25) stays in shared for product contracts.
 
-Rebuild the processed file:
+Rebuild the processed case file:
 
 ```bash
 uv run python -c "from pathlib import Path; from dengue_ml.data.preprocessing import build_processed_weekly_cases; r=Path('.'); build_processed_weekly_cases(r/'data/raw/srilanka_weekly_data.xlsx', r/'data/processed/weekly_cases_clean.csv', sample_path=r/'data/sample/weekly_cases_sample.csv')"
+```
+
+Rebuild weekly weather from NASA POWER (uses `data/reference/rdhs_centroids.csv`; caches daily chunks under `data/raw/nasa_power/`):
+
+```bash
+uv run python -c "from pathlib import Path; from dengue_ml.data.weather import build_processed_weekly_weather; build_processed_weekly_weather(Path('data/processed/weekly_cases_clean.csv'))"
 ```
 
 ## Layout
 
 ```text
 src/dengue_ml/          # installable package (uv / editable)
-  data/                 # preprocessing + case-only feature engineering
+  data/                 # preprocessing, case features, NASA POWER weather
   forecasting/          # baselines, LightGBM, rolling-origin eval
   utils/                # mae / rmse / mase
 notebooks/              # 01_eda.ipynb; 02_baselines.ipynb
-data/raw/               # full extracts (gitignored)
+data/reference/         # RDHS centroids for weather points
+data/raw/               # full extracts + nasa_power cache (gitignored)
 data/processed/         # analysis-ready CSVs (gitignored)
 data/sample/            # tracked samples, Module 1 metrics/plots
 models/                 # weights (gitignored)
