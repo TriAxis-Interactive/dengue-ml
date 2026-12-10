@@ -1,6 +1,6 @@
 {
   "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-  "generatedAt": "2026-12-10T06:44:59.291157Z",
+  "generatedAt": "2026-12-10T06:48:19.022998Z",
   "items": [
     {
       "districtCode": "AMP",
@@ -9,9 +9,9 @@
       "predictedIncidence": 0.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 5.0,
+      "confidenceHigh": 11.0,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "AMP",
@@ -20,9 +20,9 @@
       "predictedIncidence": 0.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 7.0710678118654755,
+      "confidenceHigh": 21.01,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "AMP",
@@ -31,9 +31,9 @@
       "predictedIncidence": 0.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 10.0,
+      "confidenceHigh": 29.7,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "ANU",
@@ -44,7 +44,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 6.0,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "ANU",
@@ -53,9 +53,9 @@
       "predictedIncidence": 0.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 8.485281374238571,
+      "confidenceHigh": 11.46,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "ANU",
@@ -64,141 +64,141 @@
       "predictedIncidence": 0.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 12.0,
+      "confidenceHigh": 16.2,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "BAD",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 2.2584479324631643,
+      "predictedIncidence": 2.26,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 9.258447932463165,
+      "confidenceHigh": 9.26,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "BAD",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 2.2584479324631643,
+      "predictedIncidence": 3.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 12.15794286907483,
+      "confidenceHigh": 16.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "BAD",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 2.2584479324631643,
+      "predictedIncidence": 3.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 16.258447932463163,
+      "confidenceHigh": 21.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "BAT",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 14.857164012484766,
+      "predictedIncidence": 14.86,
       "predictedDeaths": null,
-      "confidenceLow": 6.857164012484766,
-      "confidenceHigh": 22.857164012484766,
+      "confidenceLow": 6.86,
+      "confidenceHigh": 22.86,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "BAT",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 14.857164012484766,
+      "predictedIncidence": 15.0,
       "predictedDeaths": null,
-      "confidenceLow": 3.543455513500005,
-      "confidenceHigh": 26.170872511469526,
+      "confidenceLow": 0.0,
+      "confidenceHigh": 30.27,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "BAT",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 14.857164012484766,
+      "predictedIncidence": 15.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 30.857164012484766,
+      "confidenceHigh": 36.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "COL",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 7.699999999999999,
+      "predictedIncidence": 7.7,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
       "confidenceHigh": 55.7,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "COL",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 7.699999999999999,
+      "predictedIncidence": 11.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 75.58225099390857,
+      "confidenceHigh": 102.64,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "COL",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 7.699999999999999,
+      "predictedIncidence": 11.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 103.7,
+      "confidenceHigh": 140.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "GAL",
       "horizonDays": 7,
-      "riskLevel": "high",
-      "predictedIncidence": 54.94097025935292,
+      "riskLevel": "moderate",
+      "predictedIncidence": 54.94,
       "predictedDeaths": null,
-      "confidenceLow": 37.94097025935292,
-      "confidenceHigh": 71.94097025935292,
+      "confidenceLow": 37.94,
+      "confidenceHigh": 71.94,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "GAL",
       "horizonDays": 14,
-      "riskLevel": "high",
-      "predictedIncidence": 54.94097025935292,
+      "riskLevel": "moderate",
+      "predictedIncidence": 56.0,
       "predictedDeaths": null,
-      "confidenceLow": 30.899339699010305,
-      "confidenceHigh": 78.98260081969553,
+      "confidenceLow": 23.54,
+      "confidenceHigh": 88.46,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "GAL",
       "horizonDays": 28,
-      "riskLevel": "high",
-      "predictedIncidence": 54.94097025935292,
+      "riskLevel": "moderate",
+      "predictedIncidence": 56.0,
       "predictedDeaths": null,
-      "confidenceLow": 20.940970259352923,
-      "confidenceHigh": 88.94097025935292,
+      "confidenceLow": 10.1,
+      "confidenceHigh": 101.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "GAM",
@@ -209,656 +209,623 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 48.5,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "GAM",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 10.5,
+      "predictedIncidence": 15.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 64.24011537017762,
+      "confidenceHigh": 87.55,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "GAM",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 10.5,
+      "predictedIncidence": 15.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 86.5,
+      "confidenceHigh": 117.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "HAM",
       "horizonDays": 7,
-      "riskLevel": "high",
-      "predictedIncidence": 25.57343946563705,
+      "riskLevel": "moderate",
+      "predictedIncidence": 25.57,
       "predictedDeaths": null,
-      "confidenceLow": 17.57343946563705,
-      "confidenceHigh": 33.57343946563705,
+      "confidenceLow": 17.57,
+      "confidenceHigh": 33.57,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "HAM",
       "horizonDays": 14,
-      "riskLevel": "high",
-      "predictedIncidence": 25.57343946563705,
+      "riskLevel": "moderate",
+      "predictedIncidence": 26.0,
       "predictedDeaths": null,
-      "confidenceLow": 14.25973096665229,
-      "confidenceHigh": 36.88714796462181,
+      "confidenceLow": 10.73,
+      "confidenceHigh": 41.27,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "HAM",
       "horizonDays": 28,
-      "riskLevel": "high",
-      "predictedIncidence": 25.57343946563705,
+      "riskLevel": "moderate",
+      "predictedIncidence": 26.0,
       "predictedDeaths": null,
-      "confidenceLow": 9.573439465637051,
-      "confidenceHigh": 41.57343946563705,
+      "confidenceLow": 4.4,
+      "confidenceHigh": 47.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "JAF",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 12.008615308570576,
+      "predictedIncidence": 12.01,
       "predictedDeaths": null,
-      "confidenceLow": 5.008615308570576,
-      "confidenceHigh": 19.008615308570576,
+      "confidenceLow": 5.01,
+      "confidenceHigh": 19.01,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "JAF",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 12.008615308570576,
+      "predictedIncidence": 12.0,
       "predictedDeaths": null,
-      "confidenceLow": 2.1091203719589107,
-      "confidenceHigh": 21.908110245182243,
+      "confidenceLow": 0.0,
+      "confidenceHigh": 25.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "JAF",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 12.008615308570576,
+      "predictedIncidence": 12.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 26.008615308570576,
+      "confidenceHigh": 30.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KAL",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 27.367082088026383,
+      "predictedIncidence": 27.37,
       "predictedDeaths": null,
-      "confidenceLow": 3.3670820880263825,
-      "confidenceHigh": 51.36708208802638,
+      "confidenceLow": 3.37,
+      "confidenceHigh": 51.37,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KAL",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 27.367082088026383,
+      "predictedIncidence": 31.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 61.308207584980664,
+      "confidenceHigh": 76.82,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KAL",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 27.367082088026383,
+      "predictedIncidence": 31.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 75.36708208802638,
+      "confidenceHigh": 95.8,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KAN",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 13.306906821208349,
+      "predictedIncidence": 13.31,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 29.30690682120835,
+      "confidenceHigh": 29.31,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KAN",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 13.306906821208349,
+      "predictedIncidence": 15.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 35.93432381917787,
+      "confidenceHigh": 45.55,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KAN",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 13.306906821208349,
+      "predictedIncidence": 15.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 45.30690682120835,
+      "confidenceHigh": 58.2,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KEG",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 3.580883806464973,
+      "predictedIncidence": 3.58,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 14.580883806464973,
+      "confidenceHigh": 14.58,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KEG",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 3.580883806464973,
+      "predictedIncidence": 4.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 19.137232992569018,
+      "confidenceHigh": 25.0,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KEG",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 3.580883806464973,
+      "predictedIncidence": 4.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 25.580883806464975,
+      "confidenceHigh": 33.7,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KIL",
       "horizonDays": 7,
       "riskLevel": "very_high",
-      "predictedIncidence": 101.0284801089844,
+      "predictedIncidence": 101.03,
       "predictedDeaths": null,
-      "confidenceLow": 98.0284801089844,
-      "confidenceHigh": 104.0284801089844,
+      "confidenceLow": 98.03,
+      "confidenceHigh": 104.03,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KIL",
       "horizonDays": 14,
       "riskLevel": "very_high",
-      "predictedIncidence": 101.0284801089844,
+      "predictedIncidence": 101.0,
       "predictedDeaths": null,
-      "confidenceLow": 96.7858394218651,
-      "confidenceHigh": 105.27112079610369,
+      "confidenceLow": 95.27,
+      "confidenceHigh": 106.73,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KIL",
       "horizonDays": 28,
       "riskLevel": "very_high",
-      "predictedIncidence": 101.0284801089844,
+      "predictedIncidence": 101.0,
       "predictedDeaths": null,
-      "confidenceLow": 95.0284801089844,
-      "confidenceHigh": 107.0284801089844,
+      "confidenceLow": 92.9,
+      "confidenceHigh": 109.1,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
-    },
-    {
-      "districtCode": "AMP",
-      "horizonDays": 7,
-      "riskLevel": "low",
-      "predictedIncidence": 0.0,
-      "predictedDeaths": null,
-      "confidenceLow": 0.0,
-      "confidenceHigh": 6.0,
-      "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
-    },
-    {
-      "districtCode": "AMP",
-      "horizonDays": 14,
-      "riskLevel": "low",
-      "predictedIncidence": 0.0,
-      "predictedDeaths": null,
-      "confidenceLow": 0.0,
-      "confidenceHigh": 8.485281374238571,
-      "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
-    },
-    {
-      "districtCode": "AMP",
-      "horizonDays": 28,
-      "riskLevel": "low",
-      "predictedIncidence": 0.0,
-      "predictedDeaths": null,
-      "confidenceLow": 0.0,
-      "confidenceHigh": 12.0,
-      "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KUR",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 16.335965556131313,
+      "predictedIncidence": 16.34,
       "predictedDeaths": null,
-      "confidenceLow": 9.335965556131313,
-      "confidenceHigh": 23.335965556131313,
+      "confidenceLow": 9.34,
+      "confidenceHigh": 23.34,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KUR",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 16.335965556131313,
+      "predictedIncidence": 17.0,
       "predictedDeaths": null,
-      "confidenceLow": 6.436470619519648,
-      "confidenceHigh": 26.23546049274298,
+      "confidenceLow": 3.64,
+      "confidenceHigh": 30.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "KUR",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 16.335965556131313,
+      "predictedIncidence": 17.0,
       "predictedDeaths": null,
-      "confidenceLow": 2.3359655561313133,
-      "confidenceHigh": 30.335965556131313,
+      "confidenceLow": 0.0,
+      "confidenceHigh": 35.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MAN",
       "horizonDays": 7,
       "riskLevel": "very_high",
-      "predictedIncidence": 12.133003445149813,
+      "predictedIncidence": 12.13,
       "predictedDeaths": null,
-      "confidenceLow": 10.133003445149813,
-      "confidenceHigh": 14.133003445149813,
+      "confidenceLow": 10.13,
+      "confidenceHigh": 14.13,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MAN",
       "horizonDays": 14,
       "riskLevel": "very_high",
-      "predictedIncidence": 12.133003445149813,
+      "predictedIncidence": 12.0,
       "predictedDeaths": null,
-      "confidenceLow": 9.304576320403623,
-      "confidenceHigh": 14.961430569896002,
+      "confidenceLow": 8.18,
+      "confidenceHigh": 15.82,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MAN",
       "horizonDays": 28,
       "riskLevel": "very_high",
-      "predictedIncidence": 12.133003445149813,
+      "predictedIncidence": 12.0,
       "predictedDeaths": null,
-      "confidenceLow": 8.133003445149813,
-      "confidenceHigh": 16.13300344514981,
+      "confidenceLow": 6.6,
+      "confidenceHigh": 17.4,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MAT",
       "horizonDays": 7,
       "riskLevel": "very_high",
-      "predictedIncidence": 138.91147864620712,
+      "predictedIncidence": 138.91,
       "predictedDeaths": null,
-      "confidenceLow": 130.91147864620712,
-      "confidenceHigh": 146.91147864620712,
+      "confidenceLow": 130.91,
+      "confidenceHigh": 146.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MAT",
       "horizonDays": 14,
       "riskLevel": "very_high",
-      "predictedIncidence": 138.91147864620712,
+      "predictedIncidence": 139.0,
       "predictedDeaths": null,
-      "confidenceLow": 127.59777014722235,
-      "confidenceHigh": 150.22518714519188,
+      "confidenceLow": 123.73,
+      "confidenceHigh": 154.27,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MAT",
       "horizonDays": 28,
       "riskLevel": "very_high",
-      "predictedIncidence": 138.91147864620712,
+      "predictedIncidence": 139.0,
       "predictedDeaths": null,
-      "confidenceLow": 122.91147864620712,
-      "confidenceHigh": 154.91147864620712,
+      "confidenceLow": 117.4,
+      "confidenceHigh": 160.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MON",
       "horizonDays": 7,
-      "riskLevel": "high",
-      "predictedIncidence": 14.907728302611723,
+      "riskLevel": "low",
+      "predictedIncidence": 14.91,
       "predictedDeaths": null,
-      "confidenceLow": 8.907728302611723,
-      "confidenceHigh": 20.907728302611723,
+      "confidenceLow": 8.91,
+      "confidenceHigh": 20.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MON",
       "horizonDays": 14,
-      "riskLevel": "high",
-      "predictedIncidence": 14.907728302611723,
+      "riskLevel": "low",
+      "predictedIncidence": 15.0,
       "predictedDeaths": null,
-      "confidenceLow": 6.422446928373152,
-      "confidenceHigh": 23.393009676850294,
+      "confidenceLow": 3.54,
+      "confidenceHigh": 26.46,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MON",
       "horizonDays": 28,
-      "riskLevel": "high",
-      "predictedIncidence": 14.907728302611723,
+      "riskLevel": "low",
+      "predictedIncidence": 15.0,
       "predictedDeaths": null,
-      "confidenceLow": 2.907728302611723,
-      "confidenceHigh": 26.907728302611723,
+      "confidenceLow": 0.0,
+      "confidenceHigh": 31.2,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MTR",
       "horizonDays": 7,
-      "riskLevel": "moderate",
-      "predictedIncidence": 23.641076204586966,
+      "riskLevel": "low",
+      "predictedIncidence": 23.64,
       "predictedDeaths": null,
-      "confidenceLow": 0.641076204586966,
-      "confidenceHigh": 46.641076204586966,
+      "confidenceLow": 0.64,
+      "confidenceHigh": 46.64,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MTR",
       "horizonDays": 14,
-      "riskLevel": "moderate",
-      "predictedIncidence": 23.641076204586966,
+      "riskLevel": "low",
+      "predictedIncidence": 25.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 56.16798813916815,
+      "confidenceHigh": 68.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MTR",
       "horizonDays": 28,
-      "riskLevel": "moderate",
-      "predictedIncidence": 23.641076204586966,
+      "riskLevel": "low",
+      "predictedIncidence": 25.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 69.64107620458697,
+      "confidenceHigh": 87.1,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MUL",
       "horizonDays": 7,
       "riskLevel": "very_high",
-      "predictedIncidence": 6.966132435266234,
+      "predictedIncidence": 6.97,
       "predictedDeaths": null,
-      "confidenceLow": 5.966132435266234,
-      "confidenceHigh": 7.966132435266234,
+      "confidenceLow": 5.97,
+      "confidenceHigh": 7.97,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MUL",
       "horizonDays": 14,
       "riskLevel": "very_high",
-      "predictedIncidence": 6.966132435266234,
+      "predictedIncidence": 7.0,
       "predictedDeaths": null,
-      "confidenceLow": 5.551918872893139,
-      "confidenceHigh": 8.38034599763933,
+      "confidenceLow": 5.09,
+      "confidenceHigh": 8.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "MUL",
       "horizonDays": 28,
       "riskLevel": "very_high",
-      "predictedIncidence": 6.966132435266234,
+      "predictedIncidence": 7.0,
       "predictedDeaths": null,
-      "confidenceLow": 4.966132435266234,
-      "confidenceHigh": 8.966132435266234,
+      "confidenceLow": 4.3,
+      "confidenceHigh": 9.7,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "NUE",
       "horizonDays": 7,
       "riskLevel": "very_high",
-      "predictedIncidence": 54.05395692522275,
+      "predictedIncidence": 54.05,
       "predictedDeaths": null,
-      "confidenceLow": 50.05395692522275,
-      "confidenceHigh": 58.05395692522275,
+      "confidenceLow": 50.05,
+      "confidenceHigh": 58.05,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "NUE",
       "horizonDays": 14,
       "riskLevel": "very_high",
-      "predictedIncidence": 54.05395692522275,
+      "predictedIncidence": 54.0,
       "predictedDeaths": null,
-      "confidenceLow": 48.397102675730366,
-      "confidenceHigh": 59.71081117471513,
+      "confidenceLow": 46.36,
+      "confidenceHigh": 61.64,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "NUE",
       "horizonDays": 28,
       "riskLevel": "very_high",
-      "predictedIncidence": 54.05395692522275,
+      "predictedIncidence": 54.0,
       "predictedDeaths": null,
-      "confidenceLow": 46.05395692522275,
-      "confidenceHigh": 62.05395692522275,
+      "confidenceLow": 43.2,
+      "confidenceHigh": 64.8,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "POL",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 0.914907109632775,
+      "predictedIncidence": 0.91,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 7.914907109632775,
+      "confidenceHigh": 7.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "POL",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 0.914907109632775,
+      "predictedIncidence": 1.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 10.81440204624444,
+      "confidenceHigh": 14.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "POL",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 0.914907109632775,
+      "predictedIncidence": 1.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 14.914907109632775,
+      "confidenceHigh": 19.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "PUT",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 3.6040819448615666,
+      "predictedIncidence": 3.6,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 10.604081944861566,
+      "confidenceHigh": 10.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "PUT",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 3.6040819448615666,
+      "predictedIncidence": 4.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 13.503576881473233,
+      "confidenceHigh": 17.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "PUT",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 3.6040819448615666,
+      "predictedIncidence": 4.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 17.604081944861566,
+      "confidenceHigh": 22.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "RAT",
       "horizonDays": 7,
-      "riskLevel": "moderate",
-      "predictedIncidence": 32.16691039018406,
+      "riskLevel": "low",
+      "predictedIncidence": 32.17,
       "predictedDeaths": null,
-      "confidenceLow": 18.166910390184057,
-      "confidenceHigh": 46.16691039018406,
+      "confidenceLow": 18.17,
+      "confidenceHigh": 46.17,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "RAT",
       "horizonDays": 14,
-      "riskLevel": "moderate",
-      "predictedIncidence": 32.16691039018406,
+      "riskLevel": "low",
+      "predictedIncidence": 34.0,
       "predictedDeaths": null,
-      "confidenceLow": 12.367920516960726,
-      "confidenceHigh": 51.96590026340739,
+      "confidenceLow": 7.27,
+      "confidenceHigh": 60.73,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "RAT",
       "horizonDays": 28,
-      "riskLevel": "moderate",
-      "predictedIncidence": 32.16691039018406,
+      "riskLevel": "low",
+      "predictedIncidence": 34.0,
       "predictedDeaths": null,
-      "confidenceLow": 4.166910390184057,
-      "confidenceHigh": 60.16691039018406,
+      "confidenceLow": 0.0,
+      "confidenceHigh": 71.8,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "TRI",
       "horizonDays": 7,
       "riskLevel": "low",
-      "predictedIncidence": 5.089450156452979,
+      "predictedIncidence": 5.09,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 11.08945015645298,
+      "confidenceHigh": 11.09,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "TRI",
       "horizonDays": 14,
       "riskLevel": "low",
-      "predictedIncidence": 5.089450156452979,
+      "predictedIncidence": 5.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 13.574731530691551,
+      "confidenceHigh": 16.46,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "TRI",
       "horizonDays": 28,
       "riskLevel": "low",
-      "predictedIncidence": 5.089450156452979,
+      "predictedIncidence": 5.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 17.08945015645298,
+      "confidenceHigh": 21.2,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "VAV",
       "horizonDays": 7,
       "riskLevel": "very_high",
-      "predictedIncidence": 33.010497541788,
+      "predictedIncidence": 33.01,
       "predictedDeaths": null,
-      "confidenceLow": 31.010497541788,
-      "confidenceHigh": 35.010497541788,
+      "confidenceLow": 31.01,
+      "confidenceHigh": 35.01,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "VAV",
       "horizonDays": 14,
       "riskLevel": "very_high",
-      "predictedIncidence": 33.010497541788,
+      "predictedIncidence": 33.0,
       "predictedDeaths": null,
-      "confidenceLow": 30.182070417041807,
-      "confidenceHigh": 35.83892466653419,
+      "confidenceLow": 29.18,
+      "confidenceHigh": 36.82,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     },
     {
       "districtCode": "VAV",
       "horizonDays": 28,
       "riskLevel": "very_high",
-      "predictedIncidence": 33.010497541788,
+      "predictedIncidence": 33.0,
       "predictedDeaths": null,
-      "confidenceLow": 29.010497541788,
-      "confidenceHigh": 37.010497541788,
+      "confidenceLow": 27.6,
+      "confidenceHigh": 38.4,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:44:59.291157Z"
+      "generatedAt": "2026-12-10T06:48:19.022998Z"
     }
   ]
 }

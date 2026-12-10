@@ -1,11 +1,18 @@
 """Build ForecastBatch payloads for POST /internal/ml/forecasts (ADR 003).
 
-Uses the Module 2+ champion path: hybrid_h1_naive with COVID-year exclusion
-in LightGBM training (h=1 ML blend, lag-1 naïve for h>=2).
+Quality path (project end):
+  - Horizon-aware champion: hybrid_h1_naive at week 1; lag-1 naïve at weeks 2/4
+  - COVID years excluded from LightGBM training
+  - Publish intervals that widen with horizon (honest uncertainty)
+  - Version every batch (modelVersion + generatedAt)
+
+Does not claim multi-week ML skill or pandemic foresight.
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -43,7 +50,7 @@ RDHS_TO_DISTRICT_CODE: dict[str, str] = {
     "MUL": "MUL",
     "BAT": "BAT",
     "AMP": "AMP",
-    "KLM": "AMP",  # Kalmunai → Ampara for DistrictCode contract
+    "KLM": "AMP",
     "TRI": "TRI",
     "KUR": "KUR",
     "PUT": "PUT",
@@ -55,7 +62,8 @@ RDHS_TO_DISTRICT_CODE: dict[str, str] = {
     "KEG": "KEG",
 }
 
-# Week steps published to the API (ADR 003: 1/2/4 weeks).
+RISK_RANK = {"low": 0, "moderate": 1, "high": 2, "very_high": 3}
+
 DEFAULT_HORIZON_WEEKS: tuple[int, ...] = (1, 2, 4)
 DEFAULT_MODEL_VERSION = "forecast-hybrid-h1-covidexcl-2026.12.10"
 DEFAULT_HYBRID_H1_BLEND = 0.7
@@ -77,7 +85,6 @@ def risk_level_from_history(
     y = np.asarray(pd.to_numeric(history_cases, errors="coerce"), dtype=float)
     y = y[np.isfinite(y)]
     if len(y) < min_history:
-        # Sparse history: absolute heuristic on weekly counts.
         if predicted < 10:
             return "low"
         if predicted < 40:
@@ -85,7 +92,7 @@ def risk_level_from_history(
         if predicted < 100:
             return "high"
         return "very_high"
-    p50, p75, p90 = np.percentile(y, [50, 75, 90])
+    p50, p75, p90 = np.percentile(y[-104:], [50, 75, 90])
     if predicted <= p50:
         return "low"
     if predicted <= p75:
@@ -101,19 +108,30 @@ def simple_confidence_band(
     *,
     horizon_week: int,
 ) -> tuple[float, float]:
-    """Wide, honest band from recent week-to-week MAD scaled by horizon."""
+    """
+    Horizon-aware band from recent week-to-week MAD.
+
+    Longer horizons get wider bands (√h and an extra factor for h>=2 where
+    we intentionally publish naïve points, not ML).
+    """
     y = np.asarray(pd.to_numeric(history_cases, errors="coerce"), dtype=float)
     y = y[np.isfinite(y)]
     if len(y) < 8:
-        scale = max(predicted * 0.35, 1.0)
+        scale = max(float(predicted) * 0.35, 1.0)
     else:
         diffs = np.abs(np.diff(y[-52:]))
-        scale = float(np.median(diffs)) if len(diffs) else max(predicted * 0.35, 1.0)
+        scale = float(np.median(diffs)) if len(diffs) else max(float(predicted) * 0.35, 1.0)
         scale = max(scale, 1.0)
-    width = scale * float(np.sqrt(horizon_week))
+    # h>=2 is persistence-only in this export → inflate uncertainty.
+    trust_penalty = 1.0 if horizon_week == 1 else 1.35
+    width = scale * float(np.sqrt(horizon_week)) * trust_penalty
     low = max(0.0, float(predicted) - width)
     high = float(predicted) + width
     return low, high
+
+
+def _round_nonneg(value: float, ndigits: int = 2) -> float:
+    return float(round(max(0.0, float(value)), ndigits))
 
 
 def _latest_panel_origin(
@@ -129,7 +147,6 @@ def _latest_panel_origin(
     dates = pd.Index(sorted(panel["start_date"].dropna().unique()))
     if len(dates) < horizon + 2:
         raise ValueError("Not enough calendar weeks to build an origin forecast")
-    # Use the latest observed week as origin (predict the next horizons ahead).
     cutoff = pd.Timestamp(dates[-1])
     train = panel.loc[panel["start_date"] <= cutoff].copy()
     origin_rows = panel.loc[panel["start_date"] == cutoff].copy()
@@ -150,8 +167,8 @@ def build_hybrid_point_forecasts(
     """
     One row per rdhs_code × horizon_week at the latest origin.
 
-    Columns: rdhs_code, district, origin_end_date, horizon_week, horizon_days,
-    predicted_incidence, risk_level, confidence_low, confidence_high.
+    Week 1: hybrid_h1_naive (COVID-excluded LGBM blend).
+    Weeks 2+: lag-1 naïve from the last *observed* level (not ML).
     """
     weeks = sorted({int(h) for h in horizon_weeks})
     if not weeks or min(weeks) < 1:
@@ -164,7 +181,7 @@ def build_hybrid_point_forecasts(
 
     models_h = fit_direct_horizon_models(
         train,
-        horizon=max_h,
+        horizon=max(max_h, 1),
         group_col=group_col,
         value_col=value_col,
         feature_cols=CASE_WEATHER_FEATURE_COLS,
@@ -173,7 +190,7 @@ def build_hybrid_point_forecasts(
     pred_h1 = predict_direct_horizon_cases(
         models_h,
         origin_rows,
-        horizon=max(max_h, 1),
+        horizon=1,
         value_col=value_col,
         blend_with_naive=hybrid_h1_blend,
         feature_cols=CASE_WEATHER_FEATURE_COLS,
@@ -184,7 +201,6 @@ def build_hybrid_point_forecasts(
         if int(rec.horizon_step) == 1
     }
 
-    # Multi-step naïve chain from last observed level (same as hybrid h>=2).
     last_level = origin_rows.set_index(group_col)[value_col].astype(float).to_dict()
     district_map = (
         origin_rows.drop_duplicates(group_col)
@@ -197,12 +213,11 @@ def build_hybrid_point_forecasts(
     for unit, g in train.groupby(group_col, sort=True):
         history = g.sort_values("start_date", kind="mergesort")[value_col]
         last = float(last_level.get(unit, history.iloc[-1]))
-        # Live edge: h=1 = hybrid; h>=2 = persist that h=1 level (recursive
-        # lag-1). Rolling-origin backtests can use realized mid-horizon actuals;
-        # a pure origin export cannot.
         h1 = float(h1_map.get(unit, last))
         for w in weeks:
-            pred = h1
+            # Horizon-aware: ML only at week 1; naïve persistence thereafter.
+            pred = h1 if w == 1 else last
+            method = "hybrid_h1" if w == 1 else "naive_lag1"
             risk = risk_level_from_history(pred, history)
             lo, hi = simple_confidence_band(pred, history, horizon_week=w)
             rows.append(
@@ -213,6 +228,7 @@ def build_hybrid_point_forecasts(
                     "horizon_week": w,
                     "horizon_days": horizon_weeks_to_days(w),
                     "predicted_incidence": pred,
+                    "forecast_method": method,
                     "risk_level": risk,
                     "confidence_low": lo,
                     "confidence_high": hi,
@@ -221,24 +237,57 @@ def build_hybrid_point_forecasts(
     return pd.DataFrame(rows)
 
 
+def _aggregate_district_items(
+    items: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """One Forecast per districtCode × horizonDays (sum AMP+KLM into AMP)."""
+    buckets: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for item in items:
+        key = (str(item["districtCode"]), int(item["horizonDays"]))
+        buckets.setdefault(key, []).append(item)
+
+    out: list[dict[str, Any]] = []
+    for (district_code, horizon_days), group in sorted(buckets.items()):
+        pred = sum(float(g["predictedIncidence"]) for g in group)
+        lo = sum(float(g["confidenceLow"]) for g in group)
+        hi = sum(float(g["confidenceHigh"]) for g in group)
+        risk = max(group, key=lambda g: RISK_RANK.get(str(g["riskLevel"]), 0))[
+            "riskLevel"
+        ]
+        base = group[0]
+        out.append(
+            {
+                "districtCode": district_code,
+                "horizonDays": horizon_days,
+                "riskLevel": risk,
+                "predictedIncidence": _round_nonneg(pred),
+                "predictedDeaths": None,
+                "confidenceLow": _round_nonneg(lo),
+                "confidenceHigh": _round_nonneg(hi),
+                "modelVersion": base["modelVersion"],
+                "generatedAt": base["generatedAt"],
+            }
+        )
+    return out
+
+
 def points_to_forecast_batch(
     points: pd.DataFrame,
     *,
     model_version: str = DEFAULT_MODEL_VERSION,
     generated_at: datetime | None = None,
-    include_kalmunai_as_ampara: bool = True,
+    aggregate_districts: bool = True,
 ) -> dict[str, Any]:
     """Convert point table to OpenAPI ForecastBatch (districtCode = 25-list)."""
     if generated_at is None:
         generated_at = datetime.now(timezone.utc)
     if generated_at.tzinfo is None:
         generated_at = generated_at.replace(tzinfo=timezone.utc)
+    generated = generated_at.isoformat().replace("+00:00", "Z")
 
     items: list[dict[str, Any]] = []
     for rec in points.itertuples(index=False):
         rdhs = str(rec.rdhs_code)
-        if rdhs == "KLM" and not include_kalmunai_as_ampara:
-            continue
         district_code = RDHS_TO_DISTRICT_CODE.get(rdhs)
         if district_code is None:
             raise ValueError(f"No DistrictCode mapping for rdhs_code={rdhs!r}")
@@ -247,21 +296,70 @@ def points_to_forecast_batch(
                 "districtCode": district_code,
                 "horizonDays": int(rec.horizon_days),
                 "riskLevel": str(rec.risk_level),
-                "predictedIncidence": float(rec.predicted_incidence),
+                "predictedIncidence": _round_nonneg(float(rec.predicted_incidence)),
                 "predictedDeaths": None,
-                "confidenceLow": float(rec.confidence_low),
-                "confidenceHigh": float(rec.confidence_high),
+                "confidenceLow": _round_nonneg(float(rec.confidence_low)),
+                "confidenceHigh": _round_nonneg(float(rec.confidence_high)),
                 "modelVersion": model_version,
-                "generatedAt": generated_at.isoformat().replace("+00:00", "Z"),
+                "generatedAt": generated,
             }
         )
-    # If KLM and AMP both map to AMP, keep both rows (same districtCode) —
-    # backend may upsert by district+horizon; document dual contribution.
+    if aggregate_districts:
+        items = _aggregate_district_items(items)
     return {
         "modelVersion": model_version,
-        "generatedAt": generated_at.isoformat().replace("+00:00", "Z"),
+        "generatedAt": generated,
         "items": items,
     }
+
+
+def validate_forecast_batch(batch: dict[str, Any]) -> list[str]:
+    """Lightweight structural checks against OpenAPI ForecastBatch / Forecast."""
+    errors: list[str] = []
+    for key in ("modelVersion", "generatedAt", "items"):
+        if key not in batch:
+            errors.append(f"missing top-level key: {key}")
+    items = batch.get("items")
+    if not isinstance(items, list) or len(items) < 1:
+        errors.append("items must be a non-empty list")
+        return errors
+
+    required = (
+        "districtCode",
+        "horizonDays",
+        "riskLevel",
+        "predictedIncidence",
+        "modelVersion",
+        "generatedAt",
+    )
+    seen: set[tuple[str, int]] = set()
+    for i, item in enumerate(items):
+        if not isinstance(item, dict):
+            errors.append(f"items[{i}] is not an object")
+            continue
+        for key in required:
+            if key not in item:
+                errors.append(f"items[{i}] missing {key}")
+        if item.get("riskLevel") not in RISK_RANK:
+            errors.append(f"items[{i}] invalid riskLevel={item.get('riskLevel')!r}")
+        try:
+            h = int(item.get("horizonDays"))
+            if h < 1:
+                errors.append(f"items[{i}] horizonDays must be >= 1")
+        except (TypeError, ValueError):
+            errors.append(f"items[{i}] horizonDays must be int")
+            continue
+        code = str(item.get("districtCode", ""))
+        key = (code, h)
+        if key in seen:
+            errors.append(f"duplicate districtCode+horizonDays: {key}")
+        seen.add(key)
+        try:
+            if float(item.get("predictedIncidence")) < 0:
+                errors.append(f"items[{i}] predictedIncidence < 0")
+        except (TypeError, ValueError):
+            errors.append(f"items[{i}] predictedIncidence not numeric")
+    return errors
 
 
 def build_forecast_batch_from_processed(
@@ -289,9 +387,49 @@ def write_forecast_batch(
     path: str | Path,
 ) -> Path:
     """Write ForecastBatch JSON (UTF-8)."""
-    import json
-
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(batch, indent=2) + "\n", encoding="utf-8")
     return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Export hybrid_h1_naive ForecastBatch for POST /internal/ml/forecasts"
+    )
+    parser.add_argument(
+        "--cases",
+        type=Path,
+        default=Path("data/processed/weekly_cases_clean.csv"),
+    )
+    parser.add_argument(
+        "--weather",
+        type=Path,
+        default=Path("data/processed/weekly_weather.csv"),
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path("data/sample/forecast_batch_sample.json"),
+    )
+    parser.add_argument("--model-version", default=DEFAULT_MODEL_VERSION)
+    args = parser.parse_args(argv)
+
+    batch = build_forecast_batch_from_processed(
+        args.cases,
+        args.weather,
+        model_version=args.model_version,
+    )
+    errs = validate_forecast_batch(batch)
+    if errs:
+        raise SystemExit("ForecastBatch validation failed:\n- " + "\n- ".join(errs))
+    path = write_forecast_batch(batch, args.out)
+    print(
+        f"wrote {path} items={len(batch['items'])} "
+        f"modelVersion={batch['modelVersion']}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

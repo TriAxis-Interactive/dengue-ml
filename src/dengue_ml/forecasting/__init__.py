@@ -9,6 +9,7 @@ from .export import (
     build_forecast_batch_from_processed,
     build_hybrid_point_forecasts,
     points_to_forecast_batch,
+    validate_forecast_batch,
     write_forecast_batch,
 )
 from .evaluate import (
@@ -66,6 +67,7 @@ __all__ = [
     "evaluate_baselines_rolling_origin",
     "evaluate_case_models_rolling_origin",
     "points_to_forecast_batch",
+    "validate_forecast_batch",
     "write_forecast_batch",
     "fit_direct_horizon_models",
     "fit_lgbm_on_cases",

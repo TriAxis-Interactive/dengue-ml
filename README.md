@@ -170,20 +170,33 @@ Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_compari
 - Ship **horizon-aware** forecasts: hybrid (or ML) at 1 week, naïve at 2–4 weeks; prefer prediction **intervals** over chasing tiny MAE deltas.
 - Next: POST the ForecastBatch to backend when `dengue-backend` accepts `/internal/ml/forecasts`.
 
+### How to improve prediction quality reliably (by project end)
+
+Keep this checklist in mind for later work; export already follows the first three:
+
+1. **Ship horizon-aware points** — hybrid @ 1 week; naïve @ 2/4 weeks; always beat/track naïve in eval before promoting.
+2. **Version every export** — `modelVersion` + `generatedAt` (ADR 003).
+3. **Intervals that widen with horizon** — ranges for authorities, not false precision.
+4. Later accuracy levers (only if they beat the hybrid bar): spatial/neighbor lags, better weather timing, regime flags for ops — not random new TS architectures.
+5. Ops: weekly refresh + live MAE vs naïve; COVID-style exclude/down-weight when a new reporting break is labeled.
+
 ### Forecast export (ADR 003)
 
 Champion path → OpenAPI `ForecastBatch` for `POST /internal/ml/forecasts`:
 
-- Model: `hybrid_h1_naive` + COVID exclude (`modelVersion`: `forecast-hybrid-h1-covidexcl-2026.12.10`)
-- Horizons: **7 / 14 / 28** days (1 / 2 / 4 weeks)
-- `districtCode`: 25 admin codes; **KLM → AMP** for the product contract
-- Includes simple `confidenceLow` / `confidenceHigh` and `riskLevel` from trailing percentiles
+- Week **1** (7d): `hybrid_h1_naive` + COVID exclude  
+- Weeks **2 / 4** (14d / 28d): lag-1 **naïve** from last observed level  
+- Wider `confidenceLow` / `confidenceHigh` for longer horizons  
+- `riskLevel` from trailing percentiles; **KLM summed into AMP** for the 25 `districtCode` contract  
+- `modelVersion`: `forecast-hybrid-h1-covidexcl-2026.12.10`
 
 ```bash
-uv run python -c "from pathlib import Path; from dengue_ml.forecasting import build_forecast_batch_from_processed, write_forecast_batch; b=build_forecast_batch_from_processed(Path('data/processed/weekly_cases_clean.csv'), Path('data/processed/weekly_weather.csv')); write_forecast_batch(b, Path('data/sample/forecast_batch_sample.json')); print(len(b['items']), b['modelVersion'])"
+uv run python -m dengue_ml.forecasting.export
+# or with paths:
+uv run python -m dengue_ml.forecasting.export --cases data/processed/weekly_cases_clean.csv --weather data/processed/weekly_weather.csv --out data/sample/forecast_batch_sample.json
 ```
 
-Sample payload: [`data/sample/forecast_batch_sample.json`](data/sample/forecast_batch_sample.json).
+Sample payload: [`data/sample/forecast_batch_sample.json`](data/sample/forecast_batch_sample.json) (75 items = 25 districts × 3 horizons).
 
 ## Layout
 
