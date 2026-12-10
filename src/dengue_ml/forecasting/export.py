@@ -117,20 +117,27 @@ def simple_confidence_band(
     history_cases: pd.Series | np.ndarray,
     *,
     horizon_week: int,
+    residual_quantile: float = 0.8,
 ) -> tuple[float, float]:
     """
-    Horizon-aware band from recent week-to-week MAD.
+    Horizon-aware interval from recent week-to-week residual quantiles.
 
-    Longer horizons get wider bands (√h and an extra factor for h>=2 where
-    we intentionally publish naïve points, not ML).
+    Uses the ``residual_quantile`` of |Δy| (default q80) instead of MAD so
+    bands cover typical shocks; longer horizons widen by √h. h≥2 also gets a
+    trust penalty because those points are persistence-only, not ML.
     """
+    if not 0.5 <= residual_quantile < 1.0:
+        raise ValueError("residual_quantile must be in [0.5, 1)")
     y = np.asarray(pd.to_numeric(history_cases, errors="coerce"), dtype=float)
     y = y[np.isfinite(y)]
     if len(y) < 8:
         scale = max(float(predicted) * 0.35, 1.0)
     else:
         diffs = np.abs(np.diff(y[-52:]))
-        scale = float(np.median(diffs)) if len(diffs) else max(float(predicted) * 0.35, 1.0)
+        if len(diffs):
+            scale = float(np.quantile(diffs, residual_quantile))
+        else:
+            scale = max(float(predicted) * 0.35, 1.0)
         scale = max(scale, 1.0)
     # h>=2 is persistence-only in this export → inflate uncertainty.
     trust_penalty = 1.0 if horizon_week == 1 else 1.35

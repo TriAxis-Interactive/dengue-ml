@@ -16,6 +16,11 @@ DEFAULT_ROLLING_WINDOWS = (4, 8, 12)
 DEFAULT_WEATHER_LAGS = (0, 1, 2, 4)
 DEFAULT_WEATHER_ROLLING_WINDOWS = (4,)
 WEATHER_VALUE_COLS = ("rainfall_mm", "temp_c", "humidity_pct")
+DEFAULT_NEIGHBOR_K = 3
+DEFAULT_NEIGHBOR_LAGS = (1, 2)
+_DEFAULT_CENTROIDS = (
+    Path(__file__).resolve().parents[3] / "data" / "reference" / "rdhs_centroids.csv"
+)
 
 
 def load_processed_weekly_cases(path: str | Path) -> pd.DataFrame:
@@ -108,17 +113,125 @@ def add_change_and_outbreak_features(
     return out
 
 
+def load_rdhs_centroids(path: str | Path | None = None) -> pd.DataFrame:
+    """Load RDHS HQ lat/lon used for neighbor spatial features."""
+    csv_path = Path(path) if path is not None else _DEFAULT_CENTROIDS
+    df = pd.read_csv(csv_path)
+    required = {"rdhs_code", "latitude", "longitude"}
+    missing = sorted(required - set(df.columns))
+    if missing:
+        raise ValueError(f"Centroids missing columns: {missing}")
+    return df.loc[:, ["rdhs_code", "latitude", "longitude"]].copy()
+
+
+def _haversine_km(
+    lat1: np.ndarray,
+    lon1: np.ndarray,
+    lat2: float,
+    lon2: float,
+) -> np.ndarray:
+    """Great-circle distance in km (vectorized over lat1/lon1)."""
+    r = 6371.0
+    phi1 = np.radians(lat1)
+    phi2 = np.radians(lat2)
+    dphi = np.radians(lat2 - lat1)
+    dlambda = np.radians(lon2 - lon1)
+    a = (
+        np.sin(dphi / 2.0) ** 2
+        + np.cos(phi1) * np.cos(phi2) * np.sin(dlambda / 2.0) ** 2
+    )
+    return 2.0 * r * np.arcsin(np.sqrt(a))
+
+
+def build_neighbor_map(
+    centroids: pd.DataFrame,
+    *,
+    k: int = DEFAULT_NEIGHBOR_K,
+    group_col: str = "rdhs_code",
+) -> dict[str, list[str]]:
+    """k nearest other RDHS units by HQ centroid distance."""
+    if k < 1:
+        raise ValueError(f"k must be >= 1, got {k}")
+    codes = centroids[group_col].astype(str).tolist()
+    lats = centroids["latitude"].to_numpy(dtype=float)
+    lons = centroids["longitude"].to_numpy(dtype=float)
+    neighbors: dict[str, list[str]] = {}
+    for i, code in enumerate(codes):
+        dist = _haversine_km(lats, lons, float(lats[i]), float(lons[i]))
+        dist[i] = np.inf
+        order = np.argsort(dist)[:k]
+        neighbors[code] = [codes[j] for j in order]
+    return neighbors
+
+
+def add_neighbor_case_lags(
+    df: pd.DataFrame,
+    *,
+    k: int = DEFAULT_NEIGHBOR_K,
+    lags: tuple[int, ...] = DEFAULT_NEIGHBOR_LAGS,
+    group_col: str = "rdhs_code",
+    centroids_path: str | Path | None = None,
+) -> pd.DataFrame:
+    """
+    Mean of k nearest neighbors' cases_lag_* on the same week (leak-free).
+
+    Uses already-shifted case lags, so neighbor values at t only see y(t-lag).
+    """
+    needed = [f"cases_lag_{lag}" for lag in lags]
+    missing = [c for c in needed if c not in df.columns]
+    if missing:
+        raise ValueError(f"Run add_case_lags before neighbor features; missing {missing}")
+
+    out = df.copy()
+    centroids = load_rdhs_centroids(centroids_path)
+    neighbor_ids = build_neighbor_map(centroids, k=k, group_col=group_col)
+    dates = out["start_date"]
+
+    for lag in lags:
+        col = f"cases_lag_{lag}"
+        # (rdhs, date) -> lag value
+        lookup = out.set_index([group_col, "start_date"])[col]
+        values = np.full(len(out), np.nan, dtype=float)
+        for i, (code, date) in enumerate(
+            zip(out[group_col].astype(str), dates, strict=True)
+        ):
+            neigh = neighbor_ids.get(code, [])
+            if not neigh:
+                continue
+            vals = []
+            for ncode in neigh:
+                try:
+                    v = lookup.loc[(ncode, date)]
+                except KeyError:
+                    continue
+                if pd.notna(v):
+                    vals.append(float(v))
+            if vals:
+                values[i] = float(np.mean(vals))
+        out[f"neighbor_cases_lag_{lag}"] = values
+    return out
+
+
 def build_case_feature_frame(
     df: pd.DataFrame,
     *,
     lags: tuple[int, ...] = DEFAULT_LAGS,
     rolling_windows: tuple[int, ...] = DEFAULT_ROLLING_WINDOWS,
+    neighbor_k: int = DEFAULT_NEIGHBOR_K,
+    neighbor_lags: tuple[int, ...] = DEFAULT_NEIGHBOR_LAGS,
+    centroids_path: str | Path | None = None,
 ) -> pd.DataFrame:
-    """Calendar + lag + rolling + change/outbreak features (leak-free)."""
+    """Calendar + lag + rolling + change/outbreak + neighbor lags (leak-free)."""
     out = add_calendar_features(df)
     out = add_case_lags(out, lags=lags)
     out = add_rolling_case_features(out, windows=rolling_windows)
     out = add_change_and_outbreak_features(out)
+    out = add_neighbor_case_lags(
+        out,
+        k=neighbor_k,
+        lags=neighbor_lags,
+        centroids_path=centroids_path,
+    )
     return out
 
 
@@ -265,10 +378,18 @@ def build_case_weather_feature_frame(
     rolling_windows: tuple[int, ...] = DEFAULT_ROLLING_WINDOWS,
     weather_lags: tuple[int, ...] = DEFAULT_WEATHER_LAGS,
     weather_rolling_windows: tuple[int, ...] = DEFAULT_WEATHER_ROLLING_WINDOWS,
+    neighbor_k: int = DEFAULT_NEIGHBOR_K,
+    neighbor_lags: tuple[int, ...] = DEFAULT_NEIGHBOR_LAGS,
+    centroids_path: str | Path | None = None,
 ) -> pd.DataFrame:
     """Case features plus leak-free weather lags/rolling covariates."""
     out = build_case_feature_frame(
-        cases, lags=lags, rolling_windows=rolling_windows
+        cases,
+        lags=lags,
+        rolling_windows=rolling_windows,
+        neighbor_k=neighbor_k,
+        neighbor_lags=neighbor_lags,
+        centroids_path=centroids_path,
     )
     out = join_weekly_weather(out, weather)
     out = add_weather_lags(out, lags=weather_lags)

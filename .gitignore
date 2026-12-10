@@ -59,9 +59,13 @@ data/sample/*
 !data/sample/cnn_torch_v1_metrics.json
 models/*
 !models/.gitkeep
+!models/MANIFEST.json
+!models/cnn_sklearn_v1.joblib
+!models/cnn_torch_v1.pt
 data/processed/ops_daily.jsonl
 data/processed/cnn_labeled_hitl/
 data/processed/cnn_hitl_reviews_citizen.jsonl
+data/processed/cnn_train_merged/
 
 # Notebooks checkpoints
 .ipynb_checkpoints/
