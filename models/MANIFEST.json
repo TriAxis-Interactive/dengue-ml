@@ -1,0 +1,17 @@
+{
+  "generatedAt": "2026-12-10T14:06:08.203086Z",
+  "artifacts": [
+    {
+      "path": "cnn_sklearn_v1.joblib",
+      "bytes": 2555,
+      "sha256": "44c3fce867813d9b721780193eca37be681bee6af3d5b380b2dc693b490ad491"
+    },
+    {
+      "path": "cnn_torch_v1.pt",
+      "bytes": 6215673,
+      "sha256": "8ad204d7a36f042d5986b5a59c992713ed7d62850e7c29b94a1cd671bba227ae"
+    }
+  ],
+  "missing": [],
+  "note": "Commit allowlisted *.joblib / *.pt with this MANIFEST. Ops copies models/ onto the cron host or pulls from the deploy bundle."
+}
