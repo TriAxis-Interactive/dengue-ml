@@ -64,6 +64,16 @@ RDHS_TO_DISTRICT_CODE: dict[str, str] = {
 
 RISK_RANK = {"low": 0, "moderate": 1, "high": 2, "very_high": 3}
 
+
+def _risk_rank(risk_level: object) -> int:
+    """Return severity rank; raise if riskLevel is not a known OpenAPI value."""
+    key = str(risk_level)
+    if key not in RISK_RANK:
+        raise ValueError(
+            f"invalid riskLevel={risk_level!r}; expected one of {sorted(RISK_RANK)}"
+        )
+    return RISK_RANK[key]
+
 DEFAULT_HORIZON_WEEKS: tuple[int, ...] = (1, 2, 4)
 DEFAULT_MODEL_VERSION = "forecast-hybrid-h1-covidexcl-2026.12.10"
 DEFAULT_HYBRID_H1_BLEND = 0.7
@@ -294,9 +304,8 @@ def _aggregate_district_items(
         lows = [float(g["confidenceLow"]) for g in group]
         highs = [float(g["confidenceHigh"]) for g in group]
         pred, lo, hi = _combine_interval_bounds(preds, lows, highs)
-        risk = max(group, key=lambda g: RISK_RANK.get(str(g["riskLevel"]), 0))[
-            "riskLevel"
-        ]
+        # Fail loud on unknown levels (do not treat them as rank 0 / low).
+        risk = max(group, key=lambda g: _risk_rank(g["riskLevel"]))["riskLevel"]
         base = group[0]
         out.append(
             {
