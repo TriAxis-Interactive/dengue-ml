@@ -1,4 +1,4 @@
-"""Daily ops: CNN pending cycle + forecast champion MAE snapshot (ADR 003/004)."""
+"""Daily ops: CNN pending + MAE snapshot + optional HITL pull / torch retrain."""
 
 from __future__ import annotations
 
@@ -23,7 +23,6 @@ def forecast_mae_snapshot(
     import pandas as pd
 
     df = pd.read_csv(comparison_csv)
-    # Expect columns like model, mae — be tolerant of naming.
     cols = {c.lower(): c for c in df.columns}
     model_col = cols.get("model") or cols.get("name") or list(df.columns)[0]
     mae_col = cols.get("mae") or cols.get("block_mae") or list(df.columns)[1]
@@ -31,7 +30,14 @@ def forecast_mae_snapshot(
         {"model": str(r[model_col]), "mae": float(r[mae_col])}
         for _, r in df.iterrows()
     ]
-    naive = next((r for r in rows if "naïve" in r["model"].lower() or "naive" in r["model"].lower()), None)
+    naive = next(
+        (
+            r
+            for r in rows
+            if "naïve" in r["model"].lower() or "naive" in r["model"].lower()
+        ),
+        None,
+    )
     return {
         "ok": True,
         "source": str(comparison_csv).replace("\\", "/"),
@@ -40,10 +46,40 @@ def forecast_mae_snapshot(
     }
 
 
+def _count_trainable(root: Path) -> int:
+    n = 0
+    for label in ("breeding_likely", "breeding_unlikely", "uncertain"):
+        folder = root / label
+        if folder.is_dir():
+            n += sum(1 for p in folder.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"})
+    return n
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skip-cnn", action="store_true")
     parser.add_argument("--skip-forecast-mae", action="store_true")
+    parser.add_argument(
+        "--hitl-pull",
+        action="store_true",
+        help="Pull citizen HITL reviews from backend and write processed ImageFolder",
+    )
+    parser.add_argument(
+        "--retrain-torch",
+        action="store_true",
+        help="Fine-tune torch model when HITL ImageFolder has enough images",
+    )
+    parser.add_argument(
+        "--hitl-min-images",
+        type=int,
+        default=12,
+        help="Minimum labeled images required before --retrain-torch runs",
+    )
+    parser.add_argument(
+        "--hitl-out-dir",
+        type=Path,
+        default=Path("data/processed/cnn_labeled_hitl"),
+    )
     parser.add_argument(
         "--ops-log",
         type=Path,
@@ -51,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--base-url", default=None)
     parser.add_argument("--service-token", default=None)
+    parser.add_argument("--epochs", type=int, default=6)
     args = parser.parse_args(argv)
 
     payload: dict = {"ts": _utc_now(), "job": "ops_daily"}
@@ -71,6 +108,58 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.skip_forecast_mae:
         payload["forecastMae"] = forecast_mae_snapshot()
+
+    if args.hitl_pull:
+        try:
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location(
+                "hitl_pull_reviews",
+                Path(__file__).with_name("hitl_pull_reviews.py"),
+            )
+            mod = importlib.util.module_from_spec(spec)
+            assert spec.loader is not None
+            spec.loader.exec_module(mod)
+            hitl = mod.pull_reviews(
+                out_dir=args.hitl_out_dir,
+                reviews_jsonl=Path("data/processed/cnn_hitl_reviews_citizen.jsonl"),
+                base_url=args.base_url,
+                service_token=args.service_token,
+            )
+            payload["hitlPull"] = hitl
+        except Exception as exc:  # noqa: BLE001
+            payload["hitlPull"] = {"ok": False, "error": str(exc)}
+            exit_code = 1
+
+    if args.retrain_torch:
+        n = _count_trainable(args.hitl_out_dir)
+        payload["hitlImageCount"] = n
+        if n < args.hitl_min_images:
+            payload["retrainTorch"] = {
+                "ok": False,
+                "skipped": True,
+                "reason": f"need>={args.hitl_min_images} images, have {n}",
+            }
+        else:
+            try:
+                from dengue_ml.cnn.torch_model import (
+                    DEFAULT_TORCH_PATH,
+                    train_torch_classifier,
+                )
+
+                metrics = train_torch_classifier(
+                    args.hitl_out_dir,
+                    model_path=DEFAULT_TORCH_PATH,
+                    epochs=args.epochs,
+                )
+                metrics_path = Path("data/sample/cnn_torch_v1_metrics.json")
+                metrics_path.write_text(
+                    json.dumps(metrics, indent=2) + "\n", encoding="utf-8"
+                )
+                payload["retrainTorch"] = {"ok": True, **metrics}
+            except Exception as exc:  # noqa: BLE001
+                payload["retrainTorch"] = {"ok": False, "error": str(exc)}
+                exit_code = 1
 
     args.ops_log.parent.mkdir(parents=True, exist_ok=True)
     with args.ops_log.open("a", encoding="utf-8") as fh:
