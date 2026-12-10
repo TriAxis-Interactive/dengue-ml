@@ -1,0 +1,40 @@
+{
+  "modelVersion": "cnn-sklearn-v1-2026.12.10",
+  "nTrain": 54,
+  "nTest": 18,
+  "accuracy": 1.0,
+  "report": {
+    "breeding_likely": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 6.0
+    },
+    "breeding_unlikely": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 6.0
+    },
+    "uncertain": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 6.0
+    },
+    "accuracy": 1.0,
+    "macro avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 18.0
+    },
+    "weighted avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 18.0
+    }
+  },
+  "modelPath": "models\\cnn_sklearn_v1.joblib"
+}
