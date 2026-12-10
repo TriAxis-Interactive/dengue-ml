@@ -52,6 +52,9 @@ data/sample/*
 !data/sample/regime_hybrid_by_regime.csv
 !data/sample/regime_hybrid_slice_comparison.csv
 !data/sample/forecast_batch_sample.json
+!data/sample/cnn_labeled/
+!data/sample/cnn_labeled/**
+!data/sample/cnn_sklearn_v1_metrics.json
 models/*
 !models/.gitkeep
 

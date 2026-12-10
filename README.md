@@ -37,7 +37,8 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Regime-aware wrapper (`regime_hybrid`) | **Evaluated** — does not beat hybrid overall | Normal≡hybrid; abnormal→persistence-heavy h=1 |
 | Forecast export → backend (ADR 003) | **Done on `main`** | `export.py` + `publish.py` → POST `/internal/ml/forecasts` |
 | Forecasting track (Modules 1–2 + export/publish) | **Closed** | Next ML epic: CNN (habitat photos) |
-| CNN habitat v0 (heuristic + pending/results client) | **In progress** (`ml/cnn-habitat-v0`) | `src/dengue_ml/cnn/` — not a trained net yet |
+| CNN habitat loop (pending → score → results) | **On `main`** | `src/dengue_ml/cnn/` |
+| CNN labeled train → sklearn v1 scorer | **In progress** (`ml/cnn-train-v1`) | `cnn/train.py` + `models/cnn_sklearn_v1.joblib` |
 
 ### Module 1 verdict
 
@@ -222,12 +223,18 @@ Weekly refresh (manual ops): rebuild export → publish → confirm `GET /v1/for
 
 OpenAPI loop: `GET /internal/ml/photos/pending` → score image → `POST /internal/ml/cnn-results`.
 
-v0 uses a **Pillow heuristic** (`breeding_likely` / `unlikely` / `uncertain` / `invalid_image`), not a trained CNN. Same payload shape so a real model can replace `cnn/infer.py` later.
+Scorer: trained **sklearn** classifier on labeled ImageFolder data when `models/cnn_sklearn_v1.joblib` exists; otherwise Pillow heuristic. Labels match OpenAPI `CnnLabel`.
 
 ```bash
+# generate sample labels + train (writes models/cnn_sklearn_v1.joblib)
+uv run python -m dengue_ml.cnn.train --generate-synthetic --data-dir data/sample/cnn_labeled
+
+# poll backend pending photos and POST results
 uv run python -m dengue_ml.cnn --dry-run-pending
 uv run python -m dengue_ml.cnn
 ```
+
+Replace synthetic folders with real HITL-labeled photos under `data/sample/cnn_labeled/<label>/` and re-train.
 
 ## Layout
 
