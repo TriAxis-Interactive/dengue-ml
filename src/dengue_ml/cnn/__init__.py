@@ -12,13 +12,16 @@ from .publish import (
     fetch_pending_photos,
     publish_cnn_results,
 )
+from .train import generate_synthetic_labeled_set, train_classifier
 
 __all__ = [
     "DEFAULT_CNN_MODEL_VERSION",
     "CnnPublishError",
     "analyze_image_bytes",
     "fetch_pending_photos",
+    "generate_synthetic_labeled_set",
     "process_pending_photos",
     "publish_cnn_results",
     "score_image_bytes",
+    "train_classifier",
 ]

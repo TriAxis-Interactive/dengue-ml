@@ -21,20 +21,45 @@ def _png_bytes(*, color: tuple[int, int, int], size: tuple[int, int] = (64, 64))
     return buf.getvalue()
 
 
-def test_score_green_image_likely() -> None:
-    label, conf = score_image_bytes(_png_bytes(color=(20, 160, 40)))
+def test_score_green_image_likely(tmp_path, monkeypatch) -> None:
+    # Force heuristic path (no trained artifact)
+    monkeypatch.setattr(
+        "dengue_ml.cnn.infer.DEFAULT_MODEL_PATH",
+        tmp_path / "missing.joblib",
+    )
+    from dengue_ml.cnn.infer import _load_trained
+
+    _load_trained.cache_clear()
+    label, conf, scorer = score_image_bytes(_png_bytes(color=(20, 160, 40)))
+    assert scorer == "heuristic_v0"
     assert label == "breeding_likely"
     assert conf > 0.5
 
 
-def test_score_gray_image_unlikely() -> None:
-    label, conf = score_image_bytes(_png_bytes(color=(120, 120, 120)))
+def test_score_gray_image_unlikely(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        "dengue_ml.cnn.infer.DEFAULT_MODEL_PATH",
+        tmp_path / "missing.joblib",
+    )
+    from dengue_ml.cnn.infer import _load_trained
+
+    _load_trained.cache_clear()
+    label, conf, scorer = score_image_bytes(_png_bytes(color=(120, 120, 120)))
+    assert scorer == "heuristic_v0"
     assert label == "breeding_unlikely"
     assert conf > 0.5
 
 
-def test_score_invalid_bytes() -> None:
-    label, conf = score_image_bytes(b"not-an-image")
+def test_score_invalid_bytes(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        "dengue_ml.cnn.infer.DEFAULT_MODEL_PATH",
+        tmp_path / "missing.joblib",
+    )
+    from dengue_ml.cnn.infer import _load_trained
+
+    _load_trained.cache_clear()
+    label, conf, scorer = score_image_bytes(b"not-an-image")
+    assert scorer == "heuristic_v0"
     assert label == "invalid_image"
     assert conf == 1.0
 
@@ -56,9 +81,18 @@ def test_analyze_image_bytes_shape() -> None:
     assert "analyzedAt" in out
 
 
-def test_fetch_pending_and_publish(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fetch_pending_and_publish(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
     monkeypatch.setenv("SERVICE_TOKEN", "tok")
     monkeypatch.setenv("BACKEND_API_BASE_URL", "http://test/v1")
+    monkeypatch.setattr(
+        "dengue_ml.cnn.infer.DEFAULT_MODEL_PATH",
+        tmp_path / "missing.joblib",
+    )
+    from dengue_ml.cnn.infer import _load_trained
+
+    _load_trained.cache_clear()
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and "/photos/pending" in str(request.url):
