@@ -1,14 +1,11 @@
-# cnn_labeled (real photos)
+# cnn_labeled (HITL-reviewed)
 
-Outdoor JPEGs from **Wikimedia Commons categories**.
+ImageFolder after human-in-the-loop review (ADR 005).
 
-- **Labels**: category → `breeding_likely` / `breeding_unlikely` / `uncertain`
-- **Not HITL**: bootstrap set until reviewed citizen photos exist
-- **Provenance**: `MANIFEST.json` (title, license, page URL, category)
-
-Regenerate:
+Apply reviews:
 
 ```bash
-uv run python scripts/prepare_cnn_labeled.py --clear --per-class 32
-uv run python -m dengue_ml.cnn.train --data-dir data/sample/cnn_labeled
+uv run python scripts/hitl_apply_reviews.py \
+  --data-dir data/sample/cnn_labeled \
+  --reviews data/sample/cnn_hitl_reviews.jsonl
 ```

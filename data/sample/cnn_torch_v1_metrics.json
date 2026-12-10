@@ -1,0 +1,8 @@
+{
+  "modelVersion": "cnn-torch-v1-2026.12.10",
+  "nTrain": 72,
+  "nTest": 24,
+  "accuracy": 0.8333333333333334,
+  "modelPath": "models\\cnn_torch_v1.pt",
+  "device": "cpu"
+}

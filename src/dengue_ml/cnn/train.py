@@ -137,16 +137,46 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model-out", type=Path, default=DEFAULT_MODEL_PATH)
     parser.add_argument("--metrics-out", type=Path, default=DEFAULT_METRICS_PATH)
     parser.add_argument(
+        "--backend",
+        choices=("sklearn", "torch"),
+        default="sklearn",
+        help="sklearn RGB-hist (default) or MobileNetV3 transfer model",
+    )
+    parser.add_argument(
         "--generate-synthetic",
         action="store_true",
         help="Write synthetic labeled PNGs into --data-dir before training",
     )
     parser.add_argument("--per-class", type=int, default=24)
+    parser.add_argument("--epochs", type=int, default=8)
     args = parser.parse_args(argv)
 
     if args.generate_synthetic:
         generate_synthetic_labeled_set(args.data_dir, per_class=args.per_class)
         print(f"wrote synthetic labels under {args.data_dir}")
+
+    if args.backend == "torch":
+        from dengue_ml.cnn.torch_model import DEFAULT_TORCH_PATH, train_torch_classifier
+
+        torch_out = (
+            args.model_out
+            if args.model_out.suffix in {".pt", ".pth"}
+            else DEFAULT_TORCH_PATH
+        )
+        metrics_path = (
+            Path("data/sample/cnn_torch_v1_metrics.json")
+            if args.metrics_out == DEFAULT_METRICS_PATH
+            else args.metrics_out
+        )
+        metrics = train_torch_classifier(
+            args.data_dir,
+            model_path=torch_out,
+            epochs=args.epochs,
+        )
+        metrics_path.parent.mkdir(parents=True, exist_ok=True)
+        metrics_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(metrics, indent=2))
+        return 0
 
     metrics = train_classifier(
         args.data_dir,

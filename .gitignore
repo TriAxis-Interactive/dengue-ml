@@ -54,9 +54,12 @@ data/sample/*
 !data/sample/forecast_batch_sample.json
 !data/sample/cnn_labeled/
 !data/sample/cnn_labeled/**
+!data/sample/cnn_hitl_reviews.jsonl
 !data/sample/cnn_sklearn_v1_metrics.json
+!data/sample/cnn_torch_v1_metrics.json
 models/*
 !models/.gitkeep
+data/processed/ops_daily.jsonl
 
 # Notebooks checkpoints
 .ipynb_checkpoints/
