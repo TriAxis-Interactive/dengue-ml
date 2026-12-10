@@ -1,6 +1,6 @@
 {
   "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-  "generatedAt": "2026-12-10T06:48:19.022998Z",
+  "generatedAt": "2026-12-10T06:55:41.642638Z",
   "items": [
     {
       "districtCode": "AMP",
@@ -9,9 +9,9 @@
       "predictedIncidence": 0.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 11.0,
+      "confidenceHigh": 7.81,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "AMP",
@@ -20,9 +20,9 @@
       "predictedIncidence": 0.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 21.01,
+      "confidenceHigh": 14.92,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "AMP",
@@ -31,9 +31,9 @@
       "predictedIncidence": 0.0,
       "predictedDeaths": null,
       "confidenceLow": 0.0,
-      "confidenceHigh": 29.7,
+      "confidenceHigh": 21.09,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "ANU",
@@ -44,7 +44,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 6.0,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "ANU",
@@ -55,7 +55,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 11.46,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "ANU",
@@ -66,7 +66,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 16.2,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "BAD",
@@ -77,7 +77,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 9.26,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "BAD",
@@ -88,7 +88,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 16.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "BAD",
@@ -99,7 +99,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 21.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "BAT",
@@ -110,7 +110,7 @@
       "confidenceLow": 6.86,
       "confidenceHigh": 22.86,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "BAT",
@@ -121,7 +121,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 30.27,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "BAT",
@@ -132,7 +132,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 36.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "COL",
@@ -143,7 +143,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 55.7,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "COL",
@@ -154,7 +154,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 102.64,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "COL",
@@ -165,7 +165,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 140.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "GAL",
@@ -176,7 +176,7 @@
       "confidenceLow": 37.94,
       "confidenceHigh": 71.94,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "GAL",
@@ -187,7 +187,7 @@
       "confidenceLow": 23.54,
       "confidenceHigh": 88.46,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "GAL",
@@ -198,7 +198,7 @@
       "confidenceLow": 10.1,
       "confidenceHigh": 101.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "GAM",
@@ -209,7 +209,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 48.5,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "GAM",
@@ -220,7 +220,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 87.55,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "GAM",
@@ -231,7 +231,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 117.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "HAM",
@@ -242,7 +242,7 @@
       "confidenceLow": 17.57,
       "confidenceHigh": 33.57,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "HAM",
@@ -253,7 +253,7 @@
       "confidenceLow": 10.73,
       "confidenceHigh": 41.27,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "HAM",
@@ -264,7 +264,7 @@
       "confidenceLow": 4.4,
       "confidenceHigh": 47.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "JAF",
@@ -275,7 +275,7 @@
       "confidenceLow": 5.01,
       "confidenceHigh": 19.01,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "JAF",
@@ -286,7 +286,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 25.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "JAF",
@@ -297,7 +297,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 30.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KAL",
@@ -308,7 +308,7 @@
       "confidenceLow": 3.37,
       "confidenceHigh": 51.37,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KAL",
@@ -319,7 +319,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 76.82,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KAL",
@@ -330,7 +330,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 95.8,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KAN",
@@ -341,7 +341,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 29.31,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KAN",
@@ -352,7 +352,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 45.55,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KAN",
@@ -363,7 +363,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 58.2,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KEG",
@@ -374,7 +374,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 14.58,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KEG",
@@ -385,7 +385,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 25.0,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KEG",
@@ -396,7 +396,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 33.7,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KIL",
@@ -407,7 +407,7 @@
       "confidenceLow": 98.03,
       "confidenceHigh": 104.03,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KIL",
@@ -418,7 +418,7 @@
       "confidenceLow": 95.27,
       "confidenceHigh": 106.73,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KIL",
@@ -429,7 +429,7 @@
       "confidenceLow": 92.9,
       "confidenceHigh": 109.1,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KUR",
@@ -440,7 +440,7 @@
       "confidenceLow": 9.34,
       "confidenceHigh": 23.34,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KUR",
@@ -451,7 +451,7 @@
       "confidenceLow": 3.64,
       "confidenceHigh": 30.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "KUR",
@@ -462,7 +462,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 35.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MAN",
@@ -473,7 +473,7 @@
       "confidenceLow": 10.13,
       "confidenceHigh": 14.13,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MAN",
@@ -484,7 +484,7 @@
       "confidenceLow": 8.18,
       "confidenceHigh": 15.82,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MAN",
@@ -495,7 +495,7 @@
       "confidenceLow": 6.6,
       "confidenceHigh": 17.4,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MAT",
@@ -506,7 +506,7 @@
       "confidenceLow": 130.91,
       "confidenceHigh": 146.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MAT",
@@ -517,7 +517,7 @@
       "confidenceLow": 123.73,
       "confidenceHigh": 154.27,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MAT",
@@ -528,7 +528,7 @@
       "confidenceLow": 117.4,
       "confidenceHigh": 160.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MON",
@@ -539,7 +539,7 @@
       "confidenceLow": 8.91,
       "confidenceHigh": 20.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MON",
@@ -550,7 +550,7 @@
       "confidenceLow": 3.54,
       "confidenceHigh": 26.46,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MON",
@@ -561,7 +561,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 31.2,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MTR",
@@ -572,7 +572,7 @@
       "confidenceLow": 0.64,
       "confidenceHigh": 46.64,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MTR",
@@ -583,7 +583,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 68.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MTR",
@@ -594,7 +594,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 87.1,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MUL",
@@ -605,7 +605,7 @@
       "confidenceLow": 5.97,
       "confidenceHigh": 7.97,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MUL",
@@ -616,7 +616,7 @@
       "confidenceLow": 5.09,
       "confidenceHigh": 8.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "MUL",
@@ -627,7 +627,7 @@
       "confidenceLow": 4.3,
       "confidenceHigh": 9.7,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "NUE",
@@ -638,7 +638,7 @@
       "confidenceLow": 50.05,
       "confidenceHigh": 58.05,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "NUE",
@@ -649,7 +649,7 @@
       "confidenceLow": 46.36,
       "confidenceHigh": 61.64,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "NUE",
@@ -660,7 +660,7 @@
       "confidenceLow": 43.2,
       "confidenceHigh": 64.8,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "POL",
@@ -671,7 +671,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 7.91,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "POL",
@@ -682,7 +682,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 14.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "POL",
@@ -693,7 +693,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 19.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "PUT",
@@ -704,7 +704,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 10.6,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "PUT",
@@ -715,7 +715,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 17.36,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "PUT",
@@ -726,7 +726,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 22.9,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "RAT",
@@ -737,7 +737,7 @@
       "confidenceLow": 18.17,
       "confidenceHigh": 46.17,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "RAT",
@@ -748,7 +748,7 @@
       "confidenceLow": 7.27,
       "confidenceHigh": 60.73,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "RAT",
@@ -759,7 +759,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 71.8,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "TRI",
@@ -770,7 +770,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 11.09,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "TRI",
@@ -781,7 +781,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 16.46,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "TRI",
@@ -792,7 +792,7 @@
       "confidenceLow": 0.0,
       "confidenceHigh": 21.2,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "VAV",
@@ -803,7 +803,7 @@
       "confidenceLow": 31.01,
       "confidenceHigh": 35.01,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "VAV",
@@ -814,7 +814,7 @@
       "confidenceLow": 29.18,
       "confidenceHigh": 36.82,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     },
     {
       "districtCode": "VAV",
@@ -825,7 +825,7 @@
       "confidenceLow": 27.6,
       "confidenceHigh": 38.4,
       "modelVersion": "forecast-hybrid-h1-covidexcl-2026.12.10",
-      "generatedAt": "2026-12-10T06:48:19.022998Z"
+      "generatedAt": "2026-12-10T06:55:41.642638Z"
     }
   ]
 }

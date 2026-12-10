@@ -243,6 +243,31 @@ def build_hybrid_point_forecasts(
     return pd.DataFrame(rows)
 
 
+def _combine_interval_bounds(
+    preds: list[float],
+    lows: list[float],
+    highs: list[float],
+) -> tuple[float, float, float]:
+    """
+    Sum point forecasts; combine interval half-widths in quadrature.
+
+    Summing confidenceLow/High directly understates uncertainty. For roughly
+    independent RDHS components, use sqrt(sum(width^2)) on each side.
+    """
+    pred = float(sum(preds))
+    if len(preds) == 1:
+        return pred, float(lows[0]), float(highs[0])
+    left = [
+        max(0.0, float(p) - float(lo)) for p, lo in zip(preds, lows, strict=True)
+    ]
+    right = [
+        max(0.0, float(hi) - float(p)) for p, hi in zip(preds, highs, strict=True)
+    ]
+    half_lo = float(np.sqrt(sum(w * w for w in left)))
+    half_hi = float(np.sqrt(sum(w * w for w in right)))
+    return pred, max(0.0, pred - half_lo), pred + half_hi
+
+
 def _aggregate_district_items(
     items: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -254,9 +279,10 @@ def _aggregate_district_items(
 
     out: list[dict[str, Any]] = []
     for (district_code, horizon_days), group in sorted(buckets.items()):
-        pred = sum(float(g["predictedIncidence"]) for g in group)
-        lo = sum(float(g["confidenceLow"]) for g in group)
-        hi = sum(float(g["confidenceHigh"]) for g in group)
+        preds = [float(g["predictedIncidence"]) for g in group]
+        lows = [float(g["confidenceLow"]) for g in group]
+        highs = [float(g["confidenceHigh"]) for g in group]
+        pred, lo, hi = _combine_interval_bounds(preds, lows, highs)
         risk = max(group, key=lambda g: RISK_RANK.get(str(g["riskLevel"]), 0))[
             "riskLevel"
         ]
