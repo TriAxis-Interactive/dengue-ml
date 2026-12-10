@@ -1,6 +1,4 @@
-# dengue-ml
-
-Machine learning for the **Dengue Early-Warning** system (Sri Lanka).
+# Machine learning for the **Dengue Early-Warning** system (Sri Lanka)
 
 This repository trains and runs two products:
 
