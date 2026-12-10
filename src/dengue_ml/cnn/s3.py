@@ -11,6 +11,17 @@ def s3_configured() -> bool:
     return bool(os.getenv("S3_BUCKET") or os.getenv("AWS_S3_BUCKET"))
 
 
+def normalize_photo_url(job: dict[str, Any]) -> str:
+    """Return a usable photo URL, or ``\"\"`` when missing/null-like."""
+    raw = job.get("photoUrl", job.get("photo_url"))
+    if raw is None:
+        return ""
+    url = str(raw).strip()
+    if not url or url.lower() in {"none", "null", "undefined"}:
+        return ""
+    return url
+
+
 def parse_s3_ref(job: dict[str, Any]) -> tuple[str, str] | None:
     """
     Return (bucket, key) from a pending job.
@@ -28,7 +39,7 @@ def parse_s3_ref(job: dict[str, Any]) -> tuple[str, str] | None:
     if key and bucket:
         return str(bucket), str(key).lstrip("/")
 
-    url = str(job.get("photoUrl") or "")
+    url = normalize_photo_url(job)
     if url.startswith("s3://"):
         parsed = urlparse(url)
         b = parsed.netloc
@@ -60,7 +71,7 @@ def fetch_job_image_bytes(job: dict[str, Any], *, http_get) -> tuple[bytes, dict
     otherwise HTTP GET ``photoUrl``.
 
     ``http_get`` is a callable(url) -> response with .status_code and .content
-    (e.g. httpx.Client.get).
+    (e.g. httpx.Client.get). Does not call ``http_get`` with an empty URL.
     """
     extras: dict[str, Any] = {}
     s3_ref = parse_s3_ref(job)
@@ -71,10 +82,16 @@ def fetch_job_image_bytes(job: dict[str, Any], *, http_get) -> tuple[bytes, dict
         extras["s3Key"] = key
         try:
             return download_s3_bytes(bucket, key), extras
-        except Exception as exc:  # noqa: BLE001 — fall back to HTTP
+        except Exception as exc:  # noqa: BLE001 — fall back to HTTP if URL present
             extras["s3Error"] = str(exc)
 
-    photo_url = str(job.get("photoUrl") or "")
+    photo_url = normalize_photo_url(job)
+    if not photo_url:
+        extras["storage"] = extras.get("storage", "none")
+        extras["downloadStatus"] = 0
+        extras["downloadError"] = "missing_photo_url"
+        return b"", extras
+
     extras["storage"] = "http"
     resp = http_get(photo_url)
     extras["downloadStatus"] = resp.status_code
