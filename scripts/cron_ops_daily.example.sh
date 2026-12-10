@@ -2,6 +2,18 @@
 # Example host cron — load secrets from .env then run.
 # Daily 01:30 UTC: CNN pending + MAE
 # Weekly Sun 02:00 UTC: HITL pull + torch retrain when labels accumulate
+#
+# Crontab:
+#   30 1 * * *  /path/to/dengue-ml/scripts/cron_ops_daily.example.sh daily
+#   0 2 * * 0   /path/to/dengue-ml/scripts/cron_ops_daily.example.sh weekly-hitl
+#
+# Required in .env (or the process environment):
+#   BACKEND_API_BASE_URL=https://api.example/v1
+#   SERVICE_TOKEN=...
+# Optional S3 photo pull:
+#   S3_BUCKET= S3_REGION= AWS_ACCESS_KEY_ID= AWS_SECRET_ACCESS_KEY=
+#
+# CI alternative: copy scripts/ops-scheduled.yml.example into .github/workflows/ (needs workflow scope).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,11 +25,7 @@ if [[ -f .env ]]; then
   set +a
 fi
 
-# Required for live CNN / HITL:
-#   BACKEND_API_BASE_URL=http://host:8000/v1
-#   SERVICE_TOKEN=...
-# Optional S3 photo pull:
-#   S3_BUCKET= S3_REGION= AWS_ACCESS_KEY_ID= AWS_SECRET_ACCESS_KEY=
+uv run python scripts/check_prod_env.py --strict
 
 MODE="${1:-daily}"
 
@@ -34,7 +42,3 @@ else
   echo "usage: $0 [daily|weekly-hitl]" >&2
   exit 2
 fi
-
-# crontab examples:
-# 30 1 * * *  /path/to/dengue-ml/scripts/cron_ops_daily.example.sh daily
-# 0 2 * * 0   /path/to/dengue-ml/scripts/cron_ops_daily.example.sh weekly-hitl

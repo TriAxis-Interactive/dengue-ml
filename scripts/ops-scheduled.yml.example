@@ -1,0 +1,84 @@
+# EXAMPLE ONLY — not installed under .github/workflows/ (OAuth apps without
+# `workflow` scope cannot push workflow files). Prefer host cron:
+#   scripts/cron_ops_daily.example.sh|.ps1
+# To enable Actions: copy this file to .github/workflows/ops-scheduled.yml with a
+# token that has the workflow scope, then set repo secrets matching .env.example.
+name: ops-scheduled
+
+on:
+  schedule:
+    # Daily CNN pending + MAE snapshot (01:30 UTC)
+    - cron: "30 1 * * *"
+    # Weekly HITL pull + torch retrain (Sunday 02:00 UTC)
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily | weekly-hitl"
+        required: true
+        default: "daily"
+        type: choice
+        options:
+          - daily
+          - weekly-hitl
+
+concurrency:
+  group: dengue-ml-ops
+  cancel-in-progress: false
+
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync Python env
+        run: uv sync --frozen
+
+      - name: Check prod env
+        env:
+          BACKEND_API_BASE_URL: ${{ secrets.BACKEND_API_BASE_URL }}
+          SERVICE_TOKEN: ${{ secrets.SERVICE_TOKEN }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_REGION: ${{ secrets.S3_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: uv run python scripts/check_prod_env.py --strict
+
+      - name: Resolve mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "value=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 2 * * 0" ]; then
+            echo "value=weekly-hitl" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=daily" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run ops
+        env:
+          BACKEND_API_BASE_URL: ${{ secrets.BACKEND_API_BASE_URL }}
+          SERVICE_TOKEN: ${{ secrets.SERVICE_TOKEN }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_REGION: ${{ secrets.S3_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          MODE="${{ steps.mode.outputs.value }}"
+          if [ "$MODE" = "weekly-hitl" ]; then
+            uv run python scripts/ops_daily.py \
+              --skip-cnn \
+              --hitl-pull \
+              --retrain-torch \
+              --hitl-min-images 12 \
+              --ops-log data/processed/ops_daily.jsonl
+          else
+            uv run python scripts/ops_daily.py \
+              --ops-log data/processed/ops_daily.jsonl
+          fi
