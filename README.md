@@ -1,327 +1,482 @@
 # dengue-ml
 
-Training and inference for the Dengue Early-Warning system.
+Machine learning for the **Dengue Early-Warning** system (Sri Lanka).
 
-This repository owns all machine learning work for Sri Lanka dengue forecasting and citizen-photo breeding-site detection. It stays heavy on purpose so training and experimentation never block the backend, web, or mobile apps.
+This repository trains and runs two products:
 
-## What this repo does
+1. **Weekly incidence forecasts** — how many dengue cases to expect in each district over the next 1–4 weeks.
+2. **Breeding-site photo scoring (CNN)** — whether a citizen photo looks like a likely mosquito breeding habitat.
 
-- **Forecasting** — Train models (e.g. LightGBM, LSTM) on historical dengue incident data (CSV / XLSX). Use past surveillance to predict future incidence risk.
-- **CNN analysis** — Train and run image models on citizen-uploaded breeding-site photos pulled from S3 via the backend.
-- **Periodic retraining** — Accept ongoing data updates through cron jobs after the initial dataset load.
-- **Export results only** — Publish prediction and CNN outputs for the backend to consume. Model artifacts are versioned and exported; they are not served from this repo at runtime for other services.
+Results are published to **`dengue-backend`** only. Web and mobile apps never call this repo directly.
 
-## What this repo does not do
+---
 
-- Host public APIs for the web or mobile apps
-- Store citizen photos long-term (S3, accessed through the backend)
-- Own the shared API contract (see `dengue-shared`)
-- Build the authority “historical dashboard” UI (Phase 1 uses notebooks only; product UI is `dengue-web`)
+## At a glance
 
-## Current progress (Phase 1)
+| Product | What it answers | Production model | Primary metric | Honest baseline |
+|---------|-----------------|------------------|----------------|-----------------|
+| **Forecast** | Next-week (and 2–4 week) case counts by district | **`hybrid_h1_naive`** (COVID years excluded from LightGBM train) | **MAE** (mean absolute error) | **Naïve** (last week’s count continues) |
+| **CNN** | Label for each pending photo | **MobileNetV3** (`cnn_torch_v1`), fallback sklearn / heuristic | **Accuracy** (held-out test set) | Majority / heuristic fallback (ops only) |
 
-Per `dengue-shared` ADR 002 / ADR 006:
+| Forecast champion (block MAE) | Value |
+|-------------------------------|------:|
+| **hybrid_h1_naive** | **12.94** |
+| Naïve baseline | 12.95 |
+| Full-horizon LightGBM + weather | 16.17 |
 
-| Step | Status | Where |
-|------|--------|--------|
-| Load weekly cases | Done | `data/raw/srilanka_weekly_data.xlsx` (gitignored) |
-| EDA | Done | `notebooks/01_eda.ipynb` |
-| Clean → analysis-ready table | Done | `src/dengue_ml/data/preprocessing.py` → `data/processed/weekly_cases_clean.csv` |
-| Sample excerpt (tracked) | Done | `data/sample/weekly_cases_sample.csv` |
-| Module 1 baselines (lags / naïve / seasonal-naïve / rolling-origin) | **Closed** (`feat/forecast-baseline-lags`) | `forecasting/baselines.py`, `evaluate.py`, `02_baselines.ipynb` |
-| Case-only LightGBM / ETS (same validation) | Done — **did not beat naïve MAE** | `forecasting/train_lgbm.py`, fast ETS in `evaluate.py` |
-| Weather ingest (NASA POWER → weekly RDHS) | **Closed** (merged `feat/forecast-weather-covariates`) | `data/weather*.py`, `data/reference/rdhs_centroids.csv` |
-| Weather lag features + re-score vs naïve | Done — full-horizon weather LGBM loses | leak-free lags in `feature_engineering.py` |
-| Hybrid h=1 LGBM + naïve h≥2 | **Closed** — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; ADR 007 in `dengue-shared` |
-| COVID interruption (exclude / down-weight) | **Promoted exclude** (`feat/forecast-covid-interruption`) | Drop 2020–2022 from LGBM train; see ablation CSV |
-| Regime-aware wrapper (`regime_hybrid`) | **Evaluated** — does not beat hybrid overall | Normal≡hybrid; abnormal→persistence-heavy h=1 |
-| Forecast export → backend (ADR 003) | **Done on `main`** | `export.py` + `publish.py` → POST `/internal/ml/forecasts` |
-| Forecasting track (Modules 1–2 + export/publish) | **Closed** | Next ML epic: CNN (habitat photos) |
-| CNN habitat loop (pending → score → results) | **On `main`** | `src/dengue_ml/cnn/` |
-| CNN labeled train → sklearn v1 scorer | **Done** | HITL-reviewed `cnn_labeled/` + sklearn artifact |
-| CNN transfer model (MobileNetV3) | **Done** (`ml/cnn-v2-hitl-torch-ops`) | `cnn/torch_model.py` → `models/cnn_torch_v1.pt` |
-| CNN ops (S3 pull + daily cron) | **Done** | `cnn/s3.py`, `scripts/ops_daily.py`, host cron `scripts/cron_ops_daily.example.sh` (+ `.ps1`); CI template `scripts/ops-scheduled.yml.example` (copy into `.github/workflows/` with `workflow` scope) |
-| Prod env preflight | **Done** | `scripts/check_prod_env.py` + `.env.example` (`SERVICE_TOKEN`, `BACKEND_API_BASE_URL`, optional `S3_*`) |
-| HITL retrain (bootstrap+citizen merge) | **Done** | `scripts/prepare_hitl_train_dir.py`; `ops_daily.py --retrain-torch` merges by default |
-| Model artifact ship path | **Done** | Allowlisted `models/cnn_*.joblib|.pt` + `models/MANIFEST.json` (`scripts/write_model_manifest.py`) |
-| Forecast polish (intervals / neighbor lags) | **Done (scoped)** | Horizon residual-quantile bands in `export.py`; `neighbor_cases_lag_*` in features |
+| CNN held-out accuracy (n_test = 24) | Value |
+|-------------------------------------|------:|
+| **Torch MobileNetV3** | **83%** |
+| Sklearn RGB-histogram | 58% |
 
-### Module 1 verdict
+Decision records live in [`dengue-shared`](https://github.com/TriAxis-Interactive/dengue-shared) (ADR 002–007). Contract pin: OpenAPI **`v0.1.0`**.
 
-**Naïve is the case-only champion on MAE** (rolling-origin: `min_train=104`, `horizon=4`, `step=13`).
+---
 
-Notebooks remain the place to re-run experiments; **current champion metrics and plots live here** so the repo frontpage shows Module 1 without opening Jupyter. Replace these figures when a later module beats this bar.
+## How data flows
 
-| Model | MAE | Beats naïve MAE? |
-|-------|----:|:-----------------|
-| **naïve** | **12.95** | — |
+```mermaid
+flowchart LR
+  subgraph inputs [Inputs]
+    Cases[Weekly case panel]
+    Weather[NASA POWER weather]
+    Photos[Citizen photos in S3]
+  end
+
+  subgraph ml [dengue-ml]
+    Forecast[hybrid_h1_naive export]
+    CNN[Torch / sklearn scorer]
+  end
+
+  subgraph out [Outputs via backend]
+    FB[ForecastBatch weekly]
+    CR[CNN results daily]
+    Web[dengue-web dashboard]
+  end
+
+  Cases --> Forecast
+  Weather --> Forecast
+  Photos --> CNN
+  Forecast -->|POST /internal/ml/forecasts| FB
+  CNN -->|POST /internal/ml/cnn-results| CR
+  FB --> Web
+  CR --> Web
+```
+
+**This repo does:** train, evaluate, batch-infer, and publish results.  
+**This repo does not:** host public APIs, store photos long-term, or own the OpenAPI contract (`dengue-shared`).
+
+---
+
+## 1. Incidence forecast — what the model does
+
+### Problem
+
+Given historical **weekly dengue cases** for 26 RDHS units (Sri Lanka) plus **rainfall, temperature, and humidity**, predict cases for horizons of **1, 2, and 4 weeks**.
+
+### Production rule (horizon-aware)
+
+| Horizon | Method | Why |
+|--------:|--------|-----|
+| **1 week** | Weather **LightGBM** blended with naïve (`hybrid_h1_blend ≈ 0.7`) | Trees help most at the short step |
+| **2–4 weeks** | **Naïve** (repeat last observed week) | Full-horizon ML loses badly; persistence is more honest |
+
+COVID-era reporting noise (**2020–2022**) is **excluded from LightGBM training** (not invented). Eval and export use that setting.
+
+Shipped `modelVersion`: `forecast-hybrid-h1-covidexcl-2026.12.10`.
+
+### Features (leak-free)
+
+- Case lags / rolling stats / calendar encodings  
+- Weather lags and short rolling windows (no future weather)  
+- Optional neighbor case lags (nearby RDHS)  
+- Export adds **confidence bands that widen with horizon** and a **risk level** from recent percentiles  
+
+Geography: training uses **`rdhs_code`** (26 units, Kalmunai = `KLM`). The API’s 25 `districtCode` list sums **KLM into AMP** on export.
+
+Rationale and tradeoffs for this design: [§4 Why we chose these models](#4-why-we-chose-these-models-tradeoffs--architecture).
+
+---
+
+## 2. How we evaluate forecasts
+
+Every candidate is judged with the **same rolling-origin protocol** so comparisons stay fair:
+
+| Setting | Value |
+|---------|------:|
+| Minimum training history | 104 weeks |
+| Forecast horizon | 4 weeks |
+| Origin step | 13 weeks |
+| Primary score | **MAE** (lower is better) |
+| Also reported | RMSE, MASE |
+
+**Rule to promote a model:** it must **beat naïve MAE** on this protocol (overall and, ideally, on high-volume districts). Tiny wins without beating naïve are not shipped.
+
+Reproducible notebooks:
+
+- [`notebooks/02_baselines.ipynb`](notebooks/02_baselines.ipynb) — case-only forecast baselines  
+- [`notebooks/03_weather_covariates.ipynb`](notebooks/03_weather_covariates.ipynb) — weather covariates + hybrid champion  
+
+
+---
+
+## 3. Baselines we compare against
+
+| Baseline / model | Idea | Role |
+|------------------|------|------|
+| **Naïve** | Tomorrow = last observed week | **Primary bar** — any ML must beat this on MAE |
+| **Seasonal-naïve** | Same week last year | Strong seasonality check; usually much worse MAE here |
+| **ETS** | Classical exponential smoothing blend | Case-only statistical reference |
+| **LightGBM (cases only)** | Gradient boosting on lags / calendar | Case-only ML — did **not** beat naïve overall |
+| **LightGBM + weather (all horizons)** | Same boosting + weather features at every step | Weather ML — helps at h=1, fails at h=4 |
+| **`hybrid_h1_naive`** | ML only at h=1; naïve thereafter | **Production champion** |
+| **`regime_hybrid`** | Persistence-heavy blend when an abrupt drop is detected | Evaluated; **does not** beat hybrid overall |
+
+---
+
+## 4. Why we chose these models (tradeoffs & architecture)
+
+Choices follow measured MAE under a fixed protocol—not preference for complex models. Architectural rules live in `dengue-shared` ADR 002–007.
+
+### Weekly incidence forecast
+
+| Choice | Why we chose it | Tradeoff / what we gave up |
+|--------|-----------------|----------------------------|
+| **Naïve as the promotion bar** | Weekly counts are sticky; last week is hard to beat. Forces honesty before shipping ML. | A “fancier” model can look good in demos and still fail this bar |
+| **LightGBM (not LSTM / TFT first)** | Fast to train, works on tabular lags + weather, easy to ablate. Trees on **Δcases** avoid raw-level extrapolation issues. | Less natural for long sequence memory; we accept that because deep TS did not earn priority after naïve won case-only |
+| **Weather features (NASA POWER)** | Rainfall / temp / humidity are epidemiologically relevant and available on a schedule | Satellite/reanalysis ≠ station truth; must stay **leak-free** (no future weather at predict time) |
+| **`hybrid_h1_naive` in production** | Weather LightGBM helps at **h=1**; full-horizon LGBM **loses** MAE vs naïve. Hybrid keeps the win and uses naïve where ML hurts | Absolute MAE gain is **small**; product value is honesty at 2–4 weeks, not a large accuracy jump |
+| **Blend ≈ 0.7 at h=1** | Shrinks ML toward naïve so one bad tree forecast cannot dominate | Not a pure ML point forecast; authorities see a blended next-week number |
+| **Exclude 2020–2022 from LGBM train** | WER counts in COVID years mix reporting noise (Talagala-style); exclude beat ignore/down-weight in ablation | Less training data; we **do not invent** those years |
+| **Reject `regime_hybrid` as champion** | Abrupt-drop detector did not beat hybrid **overall** MAE | Ops may still *flag* regimes later; detector must win the protocol first |
+| **Intervals that widen with horizon** | Longer steps are persistence-only → wider residual-quantile bands | Not calibrated conformal coverage (yet); ranges are indicative, not formal guarantees |
+| **RDHS panel → 25 `districtCode` on export** | Kalmunai (`KLM`) is real surveillance; product districts stay 25 by summing KLM into AMP | Training geography ≠ admin dropdown without that mapping |
+| **Batch export → backend only** | Keeps heavy ML off the public API; web reads forecasts from backend | Not real-time; weekly (or on-demand) publish job required |
+
+```mermaid
+flowchart TB
+  subgraph considered [Considered]
+    N[Naïve]
+    SN[Seasonal-naïve]
+    ETS[ETS]
+    L0[LightGBM cases-only]
+    Lw[LightGBM + weather all h]
+    Hy[hybrid_h1_naive]
+    Rg[regime_hybrid]
+    DL[LSTM / deep TS]
+  end
+
+  subgraph ship [Shipped]
+    Hy
+  end
+
+  N -->|bar every candidate must beat| Hy
+  L0 -.->|lost overall MAE| X1[Not shipped]
+  Lw -.->|lost multi-step MAE| X1
+  Rg -.->|no overall win| X1
+  DL -.->|deferred: same sticky failure risk| X1
+  ETS -.->|lost MAE| X1
+  SN -.->|lost MAE| X1
+```
+
+**Architectural decisions (forecast)**
+
+1. **Baseline-first** — case-only baselines before weather (ADR 002).  
+2. **Same validation forever** — `min_train=104`, `horizon=4`, `step=13`; no special-case metrics to crown a model.  
+3. **Horizon-aware product** — ML-assisted at 1 week; naïve at 2–4 weeks (ADR 007).  
+4. **Supervised refresh, not RL** — retrain/fine-tune on new official series; register a new `modelVersion` (ADR 004).  
+5. **Results-only handoff** — `ForecastBatch` via `POST /internal/ml/forecasts` (ADR 003).
+
+### Breeding-site CNN
+
+| Choice | Why we chose it | Tradeoff / what we gave up |
+|--------|-----------------|----------------------------|
+| **Classification labels (`CnnLabel`)** | Matches OpenAPI and authority review UI; three-way label is enough for v1 triage | Not full object detection / bounding boxes in the shipped scorer |
+| **MobileNetV3 (torch) as preferred scorer** | Transfer learning beats hand-crafted RGB histograms on the labeled sample (~83% vs ~58% test accuracy); small enough for CPU batch jobs | Needs torch + weights on the worker; slower cold start than sklearn |
+| **Sklearn RGB-histogram fallback** | Tiny artifact, no GPU, useful when torch weights are missing | Weak on real photo diversity; easy to overfit color statistics |
+| **Pillow heuristic last resort** | Keeps the pending→results loop alive if both models fail to load | Lowest quality; ops should treat as degraded mode |
+| **Daily pending queue (not sync-on-upload)** | Decouples mobile upload latency from ML; retries via cron (ADR 003) | Results can lag up to the job interval |
+| **HITL corrections + supervised retrain** | Authorities fix labels; we fine-tune on reviews (ADR 005 / 004)—not reinforcement learning | Needs review throughput; bootstrap Commons labels until citizen volume is enough |
+| **Merge bootstrap + citizen before retrain** | Guarantees ≥12 images so weekly torch jobs can run before HITL scale | Commons categories ≠ Sri Lanka citizen photos; monitor drift as real labels grow |
+| **S3 via backend metadata** | Photos stay in object storage; ML pulls by URL/`s3Key` | Requires `S3_*` secrets for private objects |
+
+```mermaid
+flowchart TB
+  subgraph cnn_choices [CNN stack]
+    TV[MobileNetV3 torch]
+    SK[Sklearn RGB-hist]
+    HZ[Heuristic]
+  end
+
+  TV -->|preferred| Out[CnnLabel + confidence]
+  SK -->|if no .pt| Out
+  HZ -->|if no models| Out
+
+  HITL[Authority HITL reviews] -->|periodic supervised retrain| TV
+```
+
+**Architectural decisions (CNN)**
+
+1. **Score asynchronously** — mobile → backend/S3 → ML cron → CNN results API.  
+2. **Prefer accuracy, keep fallbacks** — torch → sklearn → heuristic so ops never hard-stops the queue.  
+3. **Human-in-the-loop for improvement** — corrections drive the next weights; no RL on habitat labels.  
+4. **Versioned artifacts** — `models/MANIFEST.json` + `modelVersion` on results for audit/rollback.
+
+### What we explicitly did *not* choose (yet)
+
+| Idea | Why not now |
+|------|-------------|
+| Always-on GPU serving | Workloads are **batch** (weekly forecast, daily photos); cron/start-stop is enough |
+| Web/mobile calling `dengue-ml` directly | Breaks isolation and security (ADR 003) |
+| Full-horizon LightGBM or deep TS as sole forecaster | Fails the naïve MAE bar on multi-step weekly counts |
+| RL for “continuous improvement” | Wrong problem class for case counts / photo labels (ADR 004) |
+
+---
+
+## 5. Forecast performance
+
+### Case-only forecast baselines (naïve wins)
+
+Without weather, **naïve is the champion**. LightGBM and ETS do not beat it on block MAE.
+
+| Model | MAE | Beats naïve? |
+|-------|----:|:-------------|
+| **Naïve** | **12.95** | — |
 | LightGBM (Δcases) | 16.18 | No |
-| ETS (drift + seasonal blend) | 26.79 | No |
+| ETS | 26.79 | No |
 | Seasonal-naïve | 35.60 | No |
 
-Source table: [`data/sample/baseline_vs_naive_comparison.csv`](data/sample/baseline_vs_naive_comparison.csv). Reproducible narrative: [`notebooks/02_baselines.ipynb`](notebooks/02_baselines.ipynb).
+Source: [`data/sample/baseline_vs_naive_comparison.csv`](data/sample/baseline_vs_naive_comparison.csv).
 
-#### Block MAE (naïve wins)
+**Block MAE by model**
 
-![Module 1 block MAE by model](data/sample/module1_mae_by_model.png)
+![Case-only block MAE by model](data/sample/module1_mae_by_model.png)
 
-#### MAE by forecast horizon
+**MAE by forecast horizon** — LightGBM is close at week 1, then worsens sharply.
 
-![Module 1 MAE by horizon step](data/sample/module1_mae_by_horizon.png)
+![Case-only MAE by horizon step](data/sample/module1_mae_by_horizon.png)
 
-LightGBM nearly ties naïve at h=1, then loses as the horizon grows (h=4 is much worse).
+**Example (Colombo / COL)** — actual vs naïve / LightGBM / ETS at the latest origin:
 
-#### Example point forecasts (COL, latest origin)
+![COL case-only point forecasts](data/sample/module1_point_forecasts_COL.png)
 
-![COL latest-origin actual vs naïve / LightGBM / ETS](data/sample/module1_point_forecasts_COL.png)
+### Weather covariates + hybrid forecast (production champion)
 
-The cleaned panel is keyed by **`rdhs_code`** (26 RDHS units, Kalmunai = `KLM`), aligned with `dengue-shared` `constants/rdhs.json`. Admin API `districtCode` (25) stays in shared for product contracts.
+Adding NASA POWER weather and restricting ML to **h=1** produces a small but real win over naïve.
 
-Rebuild the processed case file:
-
-```bash
-uv run python -c "from pathlib import Path; from dengue_ml.data.preprocessing import build_processed_weekly_cases; r=Path('.'); build_processed_weekly_cases(r/'data/raw/srilanka_weekly_data.xlsx', r/'data/processed/weekly_cases_clean.csv', sample_path=r/'data/sample/weekly_cases_sample.csv')"
-```
-
-Rebuild weekly weather from NASA POWER (uses `data/reference/rdhs_centroids.csv`; caches daily chunks under `data/raw/nasa_power/`):
-
-```bash
-uv run python -c "from pathlib import Path; from dengue_ml.data.weather import build_processed_weekly_weather; build_processed_weekly_weather(Path('data/processed/weekly_cases_clean.csv'))"
-```
-
-### Module 2 weather covariates
-
-**Closed** on `main` (PR #4). Decision record: [`dengue-shared` ADR 007](https://github.com/TriAxis-Interactive/dengue-shared/blob/main/docs/decisions/007-module2-weather-hybrid-champion.md).
-
-Leak-free weather lags (`rainfall` / `temp` / `humidity` lag 0–4 + past-only 4-week rolling) joined to case features. Same rolling-origin protocol as Module 1 (`min_train=104`, `horizon=4`, `step=13`).
-
-Ablation showed full-horizon weather LightGBM still loses on MAE; the win comes from **`hybrid_h1_naive`**: weather LightGBM blended with naïve at **h=1 only** (`hybrid_h1_blend=0.7`), then lag-1 naïve for **h≥2**. Narrative notebook: [`notebooks/03_weather_covariates.ipynb`](notebooks/03_weather_covariates.ipynb).
-
-**Module 2 champion (block MAE):** `hybrid_h1_naive` with **COVID years excluded from LightGBM training** ≈ **12.9378** vs naïve ≈ **12.9492** (was ≈12.9415 when ignoring the interruption).
-
-#### COVID interruption handling
-
-Inspired by Talagala (R Medicine 2025): 2020–2022 WER counts are partly reporting noise. Ablation on the hybrid path (`data/sample/covid_interruption_ablation.csv`):
-
-| Config | Hybrid MAE | vs naïve | vs ignore-COVID hybrid |
-|--------|----------:|---------:|-----------------------:|
-| **exclude 2020–2022 (promoted)** | **12.9378** | beats | better |
-| ignore interruption (Module 2 default before) | 12.9415 | beats | — |
-| down-weight ×0.3 | 12.9425 | beats | worse |
-| down-weight ×0.1 | 12.9426 | beats | worse |
-
-Do **not** invent COVID-era cases (Talagala Approach 2). Eval defaults `interruption_mode="exclude"` for LightGBM / hybrid fits.
-
-#### Regime-aware wrapper (normal vs abnormal)
-
-`regime_hybrid`: detect an abrupt drop at the origin (latest week &lt; 50% of prior 8-week median) → use persistence-heavy h=1 blend (0.95); otherwise identical to `hybrid_h1_naive` (blend 0.7). COVID exclude still applies to LGBM training.
-
-| Scope | Model | MAE | Notes |
-|-------|-------|----:|-------|
-| Overall | **hybrid_h1_naive** | **12.9378** | Champion (still) |
-| Overall | regime_hybrid | 12.9404 | Beats naïve; slightly behind hybrid |
-| Overall | naïve | 12.9492 | — |
-| Normal blocks (n=1466) | hybrid = regime_hybrid | 14.4963 | **No harm** vs hybrid on normal |
-| Abnormal blocks (n=380) | hybrid | **6.9256** | Best on this slice |
-| Abnormal blocks | regime_hybrid | 6.9379 | Between hybrid and naïve |
-| Abnormal blocks | naïve | 6.9434 | — |
-
-Tables: [`regime_hybrid_vs_naive.csv`](data/sample/regime_hybrid_vs_naive.csv), [`regime_hybrid_slice_comparison.csv`](data/sample/regime_hybrid_slice_comparison.csv). Wrapper is available for ops “adapt when flagged”; **do not replace** the hybrid champion until a detector/blend wins overall MAE.
-
-#### Overall (all RDHS)
-
-| Model | MAE | Beats naïve MAE? |
-|-------|----:|:-----------------|
+| Model | MAE | Beats naïve? |
+|-------|----:|:-------------|
 | **hybrid_h1_naive** (COVID exclude) | **12.94** | **Yes** |
-| naïve | 12.95 | — |
+| Naïve | 12.95 | — |
 | LightGBM + weather (all h) | 16.17 | No |
 | Seasonal-naïve | 35.60 | No |
 
-#### Block MAE (hybrid wins)
+Source: [`data/sample/weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_comparison.csv). Decision: [ADR 007](https://github.com/TriAxis-Interactive/dengue-shared/blob/main/docs/decisions/007-module2-weather-hybrid-champion.md).
 
-![Module 2 block MAE](data/sample/module2_mae_by_model.png)
+**Block MAE (hybrid wins)**
 
-#### By horizon (MAE)
+![Weather hybrid block MAE](data/sample/module2_mae_by_model.png)
 
-| h | naïve | hybrid_h1_naive | LightGBM + weather | Seasonal-naïve |
+**MAE by horizon** — the entire edge is at **h=1**; h≥2 matches naïve by design.
+
+| h | Naïve | hybrid_h1_naive | LightGBM + weather | Seasonal-naïve |
 |--:|------:|----------------:|-------------------:|---------------:|
 | 1 | 11.08 | **11.04** | 11.05 | 32.32 |
 | 2 | 13.32 | 13.32 | 15.77 | 35.83 |
 | 3 | 14.67 | 14.67 | 17.35 | 35.77 |
 | 4 | 12.73 | 12.73 | 20.51 | 38.49 |
 
-![Module 2 MAE by horizon](data/sample/module2_mae_by_horizon.png)
+![Weather hybrid MAE by horizon](data/sample/module2_mae_by_horizon.png)
 
-Hybrid matches naïve for h≥2 by construction; the MAE edge is entirely from **h=1**. Full-horizon weather LightGBM diverges badly by h=4.
+**High-volume RDHS** (top quartile: COL, GAM, KAN, KAL, JAF, KUR, RAT) — hybrid still edges naïve:
 
-#### High-volume RDHS (top quartile: COL, GAM, KAN, KAL, JAF, KUR, RAT)
-
-| Model | MAE | Beats naïve MAE? |
-|-------|----:|:-----------------|
-| **hybrid_h1_naive** (COVID exclude) | **26.45** | **Yes** |
-| naïve | 26.47 | — |
+| Model | MAE | Beats naïve? |
+|-------|----:|:-------------|
+| **hybrid_h1_naive** | **26.45** | **Yes** |
+| Naïve | 26.47 | — |
 | LightGBM + weather (all h) | 35.28 | No |
-| Seasonal-naïve | 80.18 | No |
 
-![Module 2 high-volume MAE by horizon](data/sample/module2_mae_high_volume_by_horizon.png)
+![Weather hybrid high-volume MAE by horizon](data/sample/module2_mae_high_volume_by_horizon.png)
 
-#### Example point forecasts (COL, hybrid vs naïve / weather LightGBM)
+**Example (COL)** — hybrid vs naïve vs full weather LightGBM:
 
-![COL latest-origin actual vs naïve / hybrid / weather LightGBM](data/sample/module2_point_forecasts_COL.png)
+![COL weather hybrid point forecasts](data/sample/module2_point_forecasts_COL.png)
 
-Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_comparison.csv), [`weather_vs_naive_high_volume.csv`](data/sample/weather_vs_naive_high_volume.csv), ablation [`forecast_beat_naive_ablation.csv`](data/sample/forecast_beat_naive_ablation.csv).
+### COVID interruption ablation
 
-#### Conclusions (Module 1–2 + COVID)
+| Config | Hybrid MAE | vs naïve |
+|--------|----------:|:---------|
+| **Exclude 2020–2022 (promoted)** | **12.9378** | Beats |
+| Ignore interruption | 12.9415 | Beats |
+| Down-weight ×0.3 / ×0.1 | ~12.94 | Beats (worse than exclude) |
 
-- Weekly dengue incidence is largely **persistence**; naïve remains the honest multi-step baseline (Module 1 plots above).
-- Weather + LightGBM help mainly at **h=1**; full-horizon LGBM is not the production forecaster (Module 2 horizon / COL plots).
-- **Exclude 2020–2022** from LightGBM training (do not invent those years); small but honest MAE gain on the hybrid champion.
-- Ship **horizon-aware** forecasts: hybrid (or ML) at 1 week, naïve at 2–4 weeks; prefer prediction **intervals** over chasing tiny MAE deltas.
-- Backend ingest is live: `POST /v1/internal/ml/forecasts` (`serviceAuth`). Publish with `dengue_ml.forecasting.publish` below.
-- **Forecasting track closed** (Modules 1–2 + COVID exclude + export/publish). Do not reopen blend grids unless a model beats the hybrid bar. Next: CNN.
+Table: [`data/sample/covid_interruption_ablation.csv`](data/sample/covid_interruption_ablation.csv).
 
-### How to improve prediction quality reliably (by project end)
+### What the numbers mean in plain language
 
-Keep this checklist in mind for later work; export already follows the first three:
+- Weekly dengue counts are largely **persistent** — last week is a strong forecast.  
+- Weather-aware ML helps mainly for the **next week**.  
+- Forcing ML out to week 4 **hurts** accuracy versus simply repeating the last count.  
+- We therefore ship a **hybrid**, not “LightGBM everywhere.”
 
-1. **Ship horizon-aware points** — hybrid @ 1 week; naïve @ 2/4 weeks; always beat/track naïve in eval before promoting.
-2. **Version every export** — `modelVersion` + `generatedAt` (ADR 003).
-3. **Intervals that widen with horizon** — ranges for authorities, not false precision.
-4. Later accuracy levers (only if they beat the hybrid bar): spatial/neighbor lags, better weather timing, regime flags for ops — not random new TS architectures.
-5. Ops: weekly refresh + live MAE vs naïve; COVID-style exclude/down-weight when a new reporting break is labeled.
+---
 
-### Forecast export (ADR 003)
-
-Champion path → OpenAPI `ForecastBatch` for `POST /internal/ml/forecasts`:
-
-- Week **1** (7d): `hybrid_h1_naive` + COVID exclude  
-- Weeks **2 / 4** (14d / 28d): lag-1 **naïve** from last observed level  
-- Wider `confidenceLow` / `confidenceHigh` for longer horizons  
-- `riskLevel` from trailing percentiles; **KLM summed into AMP** for the 25 `districtCode` contract  
-- `modelVersion`: `forecast-hybrid-h1-covidexcl-2026.12.10`
+## 6. Publish forecasts to the dashboard
 
 ```bash
-uv run python -m dengue_ml.forecasting.export
-# or with paths:
-uv run python -m dengue_ml.forecasting.export --cases data/processed/weekly_cases_clean.csv --weather data/processed/weekly_weather.csv --out data/sample/forecast_batch_sample.json
+# Rebuild ForecastBatch JSON
+uv run python -m dengue_ml.forecasting.export \
+  --cases data/processed/weekly_cases_clean.csv \
+  --weather data/processed/weekly_weather.csv \
+  --out data/sample/forecast_batch_sample.json
+
+# POST to backend (set .env from .env.example)
+uv run python -m dengue_ml.forecasting.publish \
+  --cases data/processed/weekly_cases_clean.csv \
+  --weather data/processed/weekly_weather.csv
 ```
 
-Sample payload: [`data/sample/forecast_batch_sample.json`](data/sample/forecast_batch_sample.json) (75 items = 25 districts × 3 horizons).
+Sample payload: [`data/sample/forecast_batch_sample.json`](data/sample/forecast_batch_sample.json) (25 districts × 3 horizons).
 
-### Publish to backend (ADR 003)
+---
 
-Requires matching `SERVICE_TOKEN` with `dengue-backend` (see `.env.example`).
+## 7. CNN habitat scoring — what the model does
 
-```bash
-# copy .env.example → .env and set SERVICE_TOKEN
-uv run python -m dengue_ml.forecasting.publish --batch data/sample/forecast_batch_sample.json
+Rationale and tradeoffs: [§4 Why we chose these models](#4-why-we-chose-these-models-tradeoffs--architecture).
 
-# or rebuild from processed CSVs then POST
-uv run python -m dengue_ml.forecasting.publish --cases data/processed/weekly_cases_clean.csv --weather data/processed/weekly_weather.csv
+### Problem
 
-# validate only
-uv run python -m dengue_ml.forecasting.publish --batch data/sample/forecast_batch_sample.json --dry-run
+Citizen apps upload breeding-site photos. `dengue-ml` scores each **pending** image and returns an OpenAPI `CnnLabel`:
+
+- `breeding_likely`  
+- `breeding_unlikely`  
+- `uncertain`  
+
+### Inference order
+
+1. **MobileNetV3** transfer model → `models/cnn_torch_v1.pt`  
+2. Else **sklearn** RGB-histogram → `models/cnn_sklearn_v1.joblib`  
+3. Else lightweight **Pillow heuristic**  
+
+Loop: `GET /internal/ml/photos/pending` → score → `POST /internal/ml/cnn-results` (HTTP URL and/or S3).
+
+```mermaid
+flowchart LR
+  P[Pending photo] --> T{Torch weights?}
+  T -->|yes| TV[MobileNetV3]
+  T -->|no| S{Sklearn?}
+  S -->|yes| SK[RGB-hist model]
+  S -->|no| H[Heuristic]
+  TV --> R[CNN result + confidence]
+  SK --> R
+  H --> R
+  R --> B[dengue-backend]
 ```
 
-Weekly refresh (manual ops): rebuild export → publish → confirm `GET /v1/forecasts?horizonDays=7` returns 25 districts. Backend in-memory store clears on restart — publish again after restart.
+### Training data and HITL
 
-### CNN habitat photos (ADR 003 / 005) — HITL + torch v1
+- Bootstrap labels: Commons habitat categories under [`data/sample/cnn_labeled/`](data/sample/cnn_labeled/)  
+- Reviews: [`data/sample/cnn_hitl_reviews.jsonl`](data/sample/cnn_hitl_reviews.jsonl)  
+- Ops merges bootstrap + citizen reviews before torch retrain (`scripts/prepare_hitl_train_dir.py`)
 
-OpenAPI loop: `GET /internal/ml/photos/pending` → score image → `POST /internal/ml/cnn-results`.
+### CNN performance (held-out test)
 
-Scorer preference: **MobileNetV3 torch** → sklearn RGB-hist → Pillow heuristic. Labels match OpenAPI `CnnLabel`.
+Same ImageFolder split for both models (`n_train=72`, `n_test=24`).
 
-**Labeled sample:** `data/sample/cnn_labeled/` is **HITL-reviewed** (`cnn_hitl_reviews.jsonl` + `MANIFEST.json`). Bootstrap photos are Commons habitat categories; citizen-report corrections use the same JSONL schema when admin review (ADR 005) exports them.
+| Model | Accuracy | Notes |
+|-------|---------:|-------|
+| **Torch MobileNetV3** | **83.3%** | Preferred scorer |
+| Sklearn RGB-histogram | 58.3% | Lightweight fallback |
+
+Sklearn per-class (test): see [`data/sample/cnn_sklearn_v1_metrics.json`](data/sample/cnn_sklearn_v1_metrics.json). Torch summary: [`data/sample/cnn_torch_v1_metrics.json`](data/sample/cnn_torch_v1_metrics.json).
+
+| Class (sklearn test) | Precision | Recall | F1 |
+|----------------------|----------:|-------:|---:|
+| breeding_likely | 0.67 | 0.50 | 0.57 |
+| breeding_unlikely | 0.58 | 0.88 | 0.70 |
+| uncertain | 0.50 | 0.38 | 0.43 |
+
+**Interpretation:** torch clearly outperforms the histogram baseline on this sample. Labels are still partly Commons-bootstrap; accuracy should be re-checked as real citizen HITL volume grows.
+
+Weights + checksums: [`models/MANIFEST.json`](models/MANIFEST.json), [`models/cnn_torch_v1.pt`](models/cnn_torch_v1.pt), [`models/cnn_sklearn_v1.joblib`](models/cnn_sklearn_v1.joblib).
+
+### Run CNN locally
 
 ```bash
-# apply HITL reviews → ImageFolder
-uv run python scripts/hitl_apply_reviews.py --seed-from-manifest
-uv run python scripts/hitl_apply_reviews.py
-
-# train sklearn and/or torch
-uv run python -m dengue_ml.cnn.train --data-dir data/sample/cnn_labeled
 uv run python -m dengue_ml.cnn.train --backend torch --epochs 8 --data-dir data/sample/cnn_labeled
-
-# pending cycle (HTTP photoUrl; S3 when job has s3Key / S3_BUCKET set)
 uv run python -m dengue_ml.cnn --ops-log data/processed/ops_daily.jsonl
-
-# daily ops + weekly HITL pull / torch retrain (merges bootstrap+citizen)
-uv run python scripts/check_prod_env.py --strict
 uv run python scripts/ops_daily.py
 uv run python scripts/ops_daily.py --hitl-pull --retrain-torch --skip-cnn
-# host cron: scripts/cron_ops_daily.example.sh daily|weekly-hitl
-# Windows:   scripts/cron_ops_daily.example.ps1 daily|weekly-hitl
-# CI (optional): copy scripts/ops-scheduled.yml.example → .github/workflows/ (needs workflow OAuth scope)
-
-# ship weights with ops runs
-uv run python scripts/write_model_manifest.py
 ```
 
-Metrics: [`cnn_sklearn_v1_metrics.json`](data/sample/cnn_sklearn_v1_metrics.json), [`cnn_torch_v1_metrics.json`](data/sample/cnn_torch_v1_metrics.json).  
-Weights: [`models/cnn_sklearn_v1.joblib`](models/cnn_sklearn_v1.joblib), [`models/cnn_torch_v1.pt`](models/cnn_torch_v1.pt), [`models/MANIFEST.json`](models/MANIFEST.json).
+Host schedule examples: `scripts/cron_ops_daily.example.sh` / `.ps1`. CI template: `scripts/ops-scheduled.yml.example`.
+
+---
+
+## 8. Delivery status
+
+| Area | Status |
+|------|--------|
+| Case panel + EDA + clean store | Done |
+| Case-only forecast baselines vs naïve | Closed — **naïve wins** |
+| Weather covariates + hybrid forecast | Closed — **hybrid beats naïve** |
+| Forecast export / publish | Done on `main` |
+| CNN pending → score → results | Done |
+| Torch + sklearn artifacts | Shipped under `models/` |
+| Ops env check + cron examples | Done |
+| Weekly internet scrape of new cases | **Not automated yet** (publish uses processed CSVs) |
+
+---
 
 ## Layout
 
 ```text
-src/dengue_ml/          # installable package (uv / editable)
-  data/                 # preprocessing, case features, NASA POWER weather
-  forecasting/          # baselines, LightGBM, export, publish, rolling-origin eval
-  cnn/                  # habitat photo heuristic + pending/results client (v0)
-  utils/                # mae / rmse / mase
-scripts/                # data prep (e.g. Commons → cnn_labeled)
-notebooks/              # 01_eda; 02_baselines; 03_weather_covariates
-data/reference/         # RDHS centroids for weather points
-data/raw/               # full extracts + nasa_power cache (gitignored)
-data/processed/         # analysis-ready CSVs (gitignored)
-data/sample/            # tracked samples + Module 1/2 metrics/plots + cnn_labeled
-models/                 # allowlisted Phase-1 CNN weights + MANIFEST.json
+src/dengue_ml/
+  data/           # preprocessing, features, NASA POWER weather
+  forecasting/    # baselines, LightGBM, evaluate, export, publish
+  cnn/            # photo scoring, train, S3 helpers
+  utils/          # MAE / RMSE / MASE
+scripts/          # ops_daily, HITL, cron examples, env check
+notebooks/        # 01_eda · 02_baselines · 03_weather_covariates
+data/sample/      # tracked metrics, plots, cnn_labeled, forecast sample
+models/           # allowlisted production CNN weights + MANIFEST.json
 ```
 
-## Team ownership
+---
 
-| GitHub | Role |
-|--------|------|
-| **ashmax77** | Sole primary owner of this repo |
-| **ssg1113** | Does not edit ML training code; consumes results via backend + web/mobile |
 
-Backend ML-side files: see `dengue-backend/README.md` (ashmax77). Org rules: `dengue-shared/CONTRIBUTING.md`.
 
 ## Pinned contract
 
-Pinned: **`dengue-shared` git tag `v0.1.0`** ([ADR 008](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/blob/v0.1.0/docs/decisions/008-lock-openapi-v0.1.0-web-aligns.md)).  
-Repo: https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/tree/v0.1.0  
-Use that tag for `ForecastBatch` / enums. Weekly epi geography uses shared **`RdhsCode` / `RDHS_CODES`** (not admin `DistrictCode` alone).
+**`dengue-shared` tag [`v0.1.0`](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/tree/v0.1.0)** — use for `ForecastBatch`, `CnnLabel`, and RDHS constants ([ADR 008](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/blob/v0.1.0/docs/decisions/008-lock-openapi-v0.1.0-web-aligns.md)).
 
-## Python environment (uv — isolated to this repo)
-
-ML dependencies live **only** in `dengue-ml` via [uv](https://docs.astral.sh/uv/). The project is an editable package (`dengue_ml` under `src/`). Local `.venv/` is gitignored and does not affect other repos.
+## Python environment
 
 ```bash
 cd dengue-ml
-uv sync                 # create/update .venv + install dengue-ml editable
-uv add <package>        # add a runtime dependency
-uv add --dev <package>  # add a notebook/dev dependency
-```
-
-Run tools inside the project env:
-
-```bash
+uv sync
 uv run python -c "import dengue_ml, pandas; print(pandas.__version__)"
-uv run --with jupyter jupyter lab   # notebooks; select kernel "Python (dengue-ml)"
+uv run --with jupyter jupyter lab   # kernel: Python (dengue-ml)
 ```
-
-One-time Jupyter kernel:
 
 ```bash
 uv run python -m ipykernel install --user --name=dengue-ml --display-name="Python (dengue-ml)"
 ```
 
-**Source of truth:** `pyproject.toml` + `uv.lock`. Prefer `uv add` over editing requirements by hand.
+Source of truth: `pyproject.toml` + `uv.lock`.
+
+### Rebuild processed inputs
+
+```bash
+uv run python -c "from pathlib import Path; from dengue_ml.data.preprocessing import build_processed_weekly_cases; r=Path('.'); build_processed_weekly_cases(r/'data/raw/srilanka_weekly_data.xlsx', r/'data/processed/weekly_cases_clean.csv', sample_path=r/'data/sample/weekly_cases_sample.csv')"
+
+uv run python -c "from pathlib import Path; from dengue_ml.data.weather import build_processed_weekly_weather; build_processed_weekly_weather(Path('data/processed/weekly_cases_clean.csv'))"
+```
 
 ## Local notes
 
-- Put real datasets under `data/raw/` (gitignored); keep only tiny samples in `data/sample/`.
-- Do not commit model weights under `models/` or full `data/processed/` extracts.
-- Copy env placeholders from `.env.example` when added; never commit secrets.
-- Never install ML packages into the system Python or other repos’ envs for this work.
-- If a notebook cannot `import dengue_ml`, select the **Python (dengue-ml)** kernel and re-run `uv sync`.
+- Put full extracts under `data/raw/` (gitignored); keep small samples and plots in `data/sample/`.  
+- Production CNN weights under `models/` are allowlisted; other artifacts stay gitignored.  
+- Copy `.env.example` → `.env`; never commit secrets.  
+- Preflight: `uv run python scripts/check_prod_env.py --strict`.  
+- If notebooks cannot `import dengue_ml`, select the **Python (dengue-ml)** kernel and re-run `uv sync`.
