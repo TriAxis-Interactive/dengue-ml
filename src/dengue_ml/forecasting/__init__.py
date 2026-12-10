@@ -12,6 +12,12 @@ from .export import (
     validate_forecast_batch,
     write_forecast_batch,
 )
+from .publish import (
+    PublishError,
+    load_forecast_batch,
+    publish_forecast_batch,
+    resolve_publish_config,
+)
 from .evaluate import (
     evaluate_baselines_rolling_origin,
     evaluate_case_models_rolling_origin,
@@ -66,7 +72,11 @@ __all__ = [
     "detect_unit_regime",
     "evaluate_baselines_rolling_origin",
     "evaluate_case_models_rolling_origin",
+    "PublishError",
+    "load_forecast_batch",
     "points_to_forecast_batch",
+    "publish_forecast_batch",
+    "resolve_publish_config",
     "validate_forecast_batch",
     "write_forecast_batch",
     "fit_direct_horizon_models",
