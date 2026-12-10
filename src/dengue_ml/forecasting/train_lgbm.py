@@ -16,6 +16,7 @@ import pandas as pd
 
 from dengue_ml.data.feature_engineering import (
     DEFAULT_LAGS,
+    DEFAULT_NEIGHBOR_LAGS,
     DEFAULT_ROLLING_WINDOWS,
     weather_feature_columns,
 )
@@ -31,6 +32,7 @@ CASE_FEATURE_COLS: tuple[str, ...] = (
     "cases_wow_change",
     "cases_yoy_change",
     "outbreak_flag",
+    *(f"neighbor_cases_lag_{lag}" for lag in DEFAULT_NEIGHBOR_LAGS),
 )
 
 WEATHER_FEATURE_COLS: tuple[str, ...] = weather_feature_columns()
