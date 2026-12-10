@@ -35,7 +35,7 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Hybrid h=1 LGBM + naïve h≥2 | **Closed** — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; ADR 007 in `dengue-shared` |
 | COVID interruption (exclude / down-weight) | **Promoted exclude** (`feat/forecast-covid-interruption`) | Drop 2020–2022 from LGBM train; see ablation CSV |
 | Regime-aware wrapper (`regime_hybrid`) | **Evaluated** — does not beat hybrid overall | Normal≡hybrid; abnormal→persistence-heavy h=1 |
-| Forecast export → backend (ADR 003) | **Next** (after this branch merges) | Not started |
+| Forecast export → backend (ADR 003) | **In progress** (`feat/forecast-export`) | `forecasting/export.py` → ForecastBatch JSON |
 
 ### Module 1 verdict
 
@@ -168,7 +168,35 @@ Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_compari
 - Weather + LightGBM help mainly at **h=1**; full-horizon LGBM is not the production forecaster (Module 2 horizon / COL plots).
 - **Exclude 2020–2022** from LightGBM training (do not invent those years); small but honest MAE gain on the hybrid champion.
 - Ship **horizon-aware** forecasts: hybrid (or ML) at 1 week, naïve at 2–4 weeks; prefer prediction **intervals** over chasing tiny MAE deltas.
-- Next after this branch merges: **export to backend** (ADR 003).
+- Next: POST the ForecastBatch to backend when `dengue-backend` accepts `/internal/ml/forecasts`.
+
+### How to improve prediction quality reliably (by project end)
+
+Keep this checklist in mind for later work; export already follows the first three:
+
+1. **Ship horizon-aware points** — hybrid @ 1 week; naïve @ 2/4 weeks; always beat/track naïve in eval before promoting.
+2. **Version every export** — `modelVersion` + `generatedAt` (ADR 003).
+3. **Intervals that widen with horizon** — ranges for authorities, not false precision.
+4. Later accuracy levers (only if they beat the hybrid bar): spatial/neighbor lags, better weather timing, regime flags for ops — not random new TS architectures.
+5. Ops: weekly refresh + live MAE vs naïve; COVID-style exclude/down-weight when a new reporting break is labeled.
+
+### Forecast export (ADR 003)
+
+Champion path → OpenAPI `ForecastBatch` for `POST /internal/ml/forecasts`:
+
+- Week **1** (7d): `hybrid_h1_naive` + COVID exclude  
+- Weeks **2 / 4** (14d / 28d): lag-1 **naïve** from last observed level  
+- Wider `confidenceLow` / `confidenceHigh` for longer horizons  
+- `riskLevel` from trailing percentiles; **KLM summed into AMP** for the 25 `districtCode` contract  
+- `modelVersion`: `forecast-hybrid-h1-covidexcl-2026.12.10`
+
+```bash
+uv run python -m dengue_ml.forecasting.export
+# or with paths:
+uv run python -m dengue_ml.forecasting.export --cases data/processed/weekly_cases_clean.csv --weather data/processed/weekly_weather.csv --out data/sample/forecast_batch_sample.json
+```
+
+Sample payload: [`data/sample/forecast_batch_sample.json`](data/sample/forecast_batch_sample.json) (75 items = 25 districts × 3 horizons).
 
 ## Layout
 
