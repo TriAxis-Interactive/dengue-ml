@@ -137,16 +137,25 @@ def _round_nonneg(value: float, ndigits: int = 2) -> float:
 def _latest_panel_origin(
     panel: pd.DataFrame,
     *,
-    group_col: str = "rdhs_code",
     horizon: int,
+    group_col: str = "rdhs_code",
 ) -> tuple[pd.Timestamp, pd.DataFrame, pd.DataFrame]:
-    """Train through latest complete origin; origin_rows = last observed week."""
+    """Train through latest complete origin; origin_rows = last observed week.
+
+    ``horizon`` is required (max forecast week step) and must be passed
+    explicitly so callers cannot omit the history-length check by accident.
+    """
+    if horizon < 1:
+        raise ValueError(f"horizon must be >= 1, got {horizon}")
     panel = panel.sort_values([group_col, "start_date"], kind="mergesort").reset_index(
         drop=True
     )
     dates = pd.Index(sorted(panel["start_date"].dropna().unique()))
     if len(dates) < horizon + 2:
-        raise ValueError("Not enough calendar weeks to build an origin forecast")
+        raise ValueError(
+            f"Not enough calendar weeks to build an origin forecast "
+            f"(need >= {horizon + 2} distinct weeks, got {len(dates)})"
+        )
     cutoff = pd.Timestamp(dates[-1])
     train = panel.loc[panel["start_date"] <= cutoff].copy()
     origin_rows = panel.loc[panel["start_date"] == cutoff].copy()
@@ -177,7 +186,9 @@ def build_hybrid_point_forecasts(
 
     panel = build_case_weather_feature_frame(cases, weather)
     panel = add_baseline_forecasts(panel, group_col=group_col, value_col=value_col)
-    cutoff, train, origin_rows = _latest_panel_origin(panel, horizon=max_h)
+    cutoff, train, origin_rows = _latest_panel_origin(
+        panel, horizon=max_h, group_col=group_col
+    )
 
     models_h = fit_direct_horizon_models(
         train,
