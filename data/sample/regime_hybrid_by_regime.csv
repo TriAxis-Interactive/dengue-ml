@@ -1,0 +1,3 @@
+scope,model,regime,mae,rmse,mase,n_blocks
+by_regime,regime_hybrid,abnormal,6.937917208829692,8.424675493960095,1.2893819698653457,380
+by_regime,regime_hybrid,normal,14.496264118211872,17.909831310286446,1.9833629715197612,1466
