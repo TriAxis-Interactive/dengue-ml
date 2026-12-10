@@ -40,7 +40,11 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | CNN habitat loop (pending → score → results) | **On `main`** | `src/dengue_ml/cnn/` |
 | CNN labeled train → sklearn v1 scorer | **Done** | HITL-reviewed `cnn_labeled/` + sklearn artifact |
 | CNN transfer model (MobileNetV3) | **Done** (`ml/cnn-v2-hitl-torch-ops`) | `cnn/torch_model.py` → `models/cnn_torch_v1.pt` |
-| CNN ops (S3 pull + daily cron) | **Done** | `cnn/s3.py`, `scripts/ops_daily.py`, `.github/workflows/ops-daily.yml` |
+| CNN ops (S3 pull + daily cron) | **Done** | `cnn/s3.py`, `scripts/ops_daily.py`, host cron `scripts/cron_ops_daily.example.sh` (+ `.ps1`); CI template `scripts/ops-scheduled.yml.example` (copy into `.github/workflows/` with `workflow` scope) |
+| Prod env preflight | **Done** | `scripts/check_prod_env.py` + `.env.example` (`SERVICE_TOKEN`, `BACKEND_API_BASE_URL`, optional `S3_*`) |
+| HITL retrain (bootstrap+citizen merge) | **Done** | `scripts/prepare_hitl_train_dir.py`; `ops_daily.py --retrain-torch` merges by default |
+| Model artifact ship path | **Done** | Allowlisted `models/cnn_*.joblib|.pt` + `models/MANIFEST.json` (`scripts/write_model_manifest.py`) |
+| Forecast polish (intervals / neighbor lags) | **Done (scoped)** | Horizon residual-quantile bands in `export.py`; `neighbor_cases_lag_*` in features |
 
 ### Module 1 verdict
 
@@ -241,13 +245,20 @@ uv run python -m dengue_ml.cnn.train --backend torch --epochs 8 --data-dir data/
 # pending cycle (HTTP photoUrl; S3 when job has s3Key / S3_BUCKET set)
 uv run python -m dengue_ml.cnn --ops-log data/processed/ops_daily.jsonl
 
-# daily ops + weekly HITL pull / torch retrain
+# daily ops + weekly HITL pull / torch retrain (merges bootstrap+citizen)
+uv run python scripts/check_prod_env.py --strict
 uv run python scripts/ops_daily.py
 uv run python scripts/ops_daily.py --hitl-pull --retrain-torch --skip-cnn
 # host cron: scripts/cron_ops_daily.example.sh daily|weekly-hitl
+# Windows:   scripts/cron_ops_daily.example.ps1 daily|weekly-hitl
+# CI (optional): copy scripts/ops-scheduled.yml.example → .github/workflows/ (needs workflow OAuth scope)
+
+# ship weights with ops runs
+uv run python scripts/write_model_manifest.py
 ```
 
-Metrics: [`cnn_sklearn_v1_metrics.json`](data/sample/cnn_sklearn_v1_metrics.json), [`cnn_torch_v1_metrics.json`](data/sample/cnn_torch_v1_metrics.json).
+Metrics: [`cnn_sklearn_v1_metrics.json`](data/sample/cnn_sklearn_v1_metrics.json), [`cnn_torch_v1_metrics.json`](data/sample/cnn_torch_v1_metrics.json).  
+Weights: [`models/cnn_sklearn_v1.joblib`](models/cnn_sklearn_v1.joblib), [`models/cnn_torch_v1.pt`](models/cnn_torch_v1.pt), [`models/MANIFEST.json`](models/MANIFEST.json).
 
 ## Layout
 
@@ -263,7 +274,7 @@ data/reference/         # RDHS centroids for weather points
 data/raw/               # full extracts + nasa_power cache (gitignored)
 data/processed/         # analysis-ready CSVs (gitignored)
 data/sample/            # tracked samples + Module 1/2 metrics/plots + cnn_labeled
-models/                 # weights (gitignored)
+models/                 # allowlisted Phase-1 CNN weights + MANIFEST.json
 ```
 
 ## Team ownership
