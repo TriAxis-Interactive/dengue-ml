@@ -241,8 +241,10 @@ uv run python -m dengue_ml.cnn.train --backend torch --epochs 8 --data-dir data/
 # pending cycle (HTTP photoUrl; S3 when job has s3Key / S3_BUCKET set)
 uv run python -m dengue_ml.cnn --ops-log data/processed/ops_daily.jsonl
 
-# daily ops (forecast MAE snapshot + optional CNN)
-uv run python scripts/ops_daily.py --skip-cnn
+# daily ops + weekly HITL pull / torch retrain
+uv run python scripts/ops_daily.py
+uv run python scripts/ops_daily.py --hitl-pull --retrain-torch --skip-cnn
+# host cron: scripts/cron_ops_daily.example.sh daily|weekly-hitl
 ```
 
 Metrics: [`cnn_sklearn_v1_metrics.json`](data/sample/cnn_sklearn_v1_metrics.json), [`cnn_torch_v1_metrics.json`](data/sample/cnn_torch_v1_metrics.json).

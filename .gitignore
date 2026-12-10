@@ -60,6 +60,8 @@ data/sample/*
 models/*
 !models/.gitkeep
 data/processed/ops_daily.jsonl
+data/processed/cnn_labeled_hitl/
+data/processed/cnn_hitl_reviews_citizen.jsonl
 
 # Notebooks checkpoints
 .ipynb_checkpoints/
