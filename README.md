@@ -224,7 +224,9 @@ Backend ML-side files: see `dengue-backend/README.md` (ashmax77). Org rules: `de
 
 ## Pinned contract
 
-Pin `dengue-shared` tag **`v0.1.0`** (or newer) for internal payload shapes and enums. For weekly epi geography, use shared **`RdhsCode` / `RDHS_CODES`** (not admin `DistrictCode` alone).
+Pinned: **`dengue-shared` git tag `v0.1.0`** ([ADR 008](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/blob/v0.1.0/docs/decisions/008-lock-openapi-v0.1.0-web-aligns.md)).  
+Repo: https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/tree/v0.1.0  
+Use that tag for `ForecastBatch` / enums. Weekly epi geography uses shared **`RdhsCode` / `RDHS_CODES`** (not admin `DistrictCode` alone).
 
 ## Python environment (uv — isolated to this repo)
 
