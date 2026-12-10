@@ -37,6 +37,7 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Regime-aware wrapper (`regime_hybrid`) | **Evaluated** — does not beat hybrid overall | Normal≡hybrid; abnormal→persistence-heavy h=1 |
 | Forecast export → backend (ADR 003) | **Done on `main`** | `export.py` + `publish.py` → POST `/internal/ml/forecasts` |
 | Forecasting track (Modules 1–2 + export/publish) | **Closed** | Next ML epic: CNN (habitat photos) |
+| CNN habitat v0 (heuristic + pending/results client) | **In progress** (`ml/cnn-habitat-v0`) | `src/dengue_ml/cnn/` — not a trained net yet |
 
 ### Module 1 verdict
 
@@ -217,12 +218,24 @@ uv run python -m dengue_ml.forecasting.publish --batch data/sample/forecast_batc
 
 Weekly refresh (manual ops): rebuild export → publish → confirm `GET /v1/forecasts?horizonDays=7` returns 25 districts. Backend in-memory store clears on restart — publish again after restart.
 
+### CNN habitat photos (ADR 003 / 005) — v0
+
+OpenAPI loop: `GET /internal/ml/photos/pending` → score image → `POST /internal/ml/cnn-results`.
+
+v0 uses a **Pillow heuristic** (`breeding_likely` / `unlikely` / `uncertain` / `invalid_image`), not a trained CNN. Same payload shape so a real model can replace `cnn/infer.py` later.
+
+```bash
+uv run python -m dengue_ml.cnn --dry-run-pending
+uv run python -m dengue_ml.cnn
+```
+
 ## Layout
 
 ```text
 src/dengue_ml/          # installable package (uv / editable)
   data/                 # preprocessing, case features, NASA POWER weather
   forecasting/          # baselines, LightGBM, export, publish, rolling-origin eval
+  cnn/                  # habitat photo heuristic + pending/results client (v0)
   utils/                # mae / rmse / mase
 notebooks/              # 01_eda; 02_baselines; 03_weather_covariates
 data/reference/         # RDHS centroids for weather points
