@@ -116,6 +116,39 @@ def test_fetch_pending_and_publish(
     assert summary["analyzed"] == 1
 
 
+def test_process_pending_skips_null_photo_url_without_s3(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    from dengue_ml.cnn.publish import CnnPublishError
+
+    monkeypatch.setenv("SERVICE_TOKEN", "tok")
+    monkeypatch.setenv("BACKEND_API_BASE_URL", "http://test/v1")
+    _force_heuristic(tmp_path, monkeypatch)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET" and "/photos/pending" in str(request.url):
+            return httpx.Response(
+                200,
+                json={
+                    "items": [
+                        {
+                            "reportId": "11111111-1111-1111-1111-111111111111",
+                            "photoUrl": None,
+                            "createdAt": "2026-12-10T00:00:00Z",
+                        }
+                    ],
+                    "pagination": {"page": 1, "pageSize": 50, "total": 1},
+                },
+            )
+        if request.method == "POST" and "/cnn-results" in str(request.url):
+            raise AssertionError("should not publish when all jobs are skipped")
+        return httpx.Response(404, json={"code": "not_found", "message": str(request.url)})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    with pytest.raises(CnnPublishError, match="no analyses"):
+        process_pending_photos(client=client, download_client=client)
+
+
 def test_publish_cnn_results_auth_header(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SERVICE_TOKEN", "secret")
     monkeypatch.setenv("BACKEND_API_BASE_URL", "http://test/v1")

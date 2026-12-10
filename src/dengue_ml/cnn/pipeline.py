@@ -12,7 +12,7 @@ from dengue_ml.cnn.publish import (
     fetch_pending_photos,
     publish_cnn_results,
 )
-from dengue_ml.cnn.s3 import fetch_job_image_bytes
+from dengue_ml.cnn.s3 import fetch_job_image_bytes, normalize_photo_url
 
 
 def process_pending_photos(
@@ -53,9 +53,10 @@ def process_pending_photos(
     storage_counts: dict[str, int] = {}
     try:
         for job in jobs:
-            report_id = str(job.get("reportId", ""))
-            photo_url = str(job.get("photoUrl", ""))
-            if not report_id or not (photo_url or job.get("s3Key") or job.get("s3_key")):
+            report_id = str(job.get("reportId") or "").strip()
+            photo_url = normalize_photo_url(job)
+            has_s3 = bool(job.get("s3Key") or job.get("s3_key"))
+            if not report_id or not (photo_url or has_s3):
                 errors.append(f"skip invalid job: {job!r}")
                 continue
             try:
