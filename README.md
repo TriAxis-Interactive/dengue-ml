@@ -38,7 +38,7 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Forecast export → backend (ADR 003) | **Done on `main`** | `export.py` + `publish.py` → POST `/internal/ml/forecasts` |
 | Forecasting track (Modules 1–2 + export/publish) | **Closed** | Next ML epic: CNN (habitat photos) |
 | CNN habitat loop (pending → score → results) | **On `main`** | `src/dengue_ml/cnn/` |
-| CNN labeled train → sklearn v1 scorer | **In progress** (`ml/cnn-train-v1`) | `cnn/train.py` + `models/cnn_sklearn_v1.joblib` |
+| CNN labeled train → sklearn v1 scorer | **Done** (`ml/cnn-real-photos`) | Commons-labeled `cnn_labeled/` + `models/cnn_sklearn_v1.joblib` |
 
 ### Module 1 verdict
 
@@ -219,22 +219,28 @@ uv run python -m dengue_ml.forecasting.publish --batch data/sample/forecast_batc
 
 Weekly refresh (manual ops): rebuild export → publish → confirm `GET /v1/forecasts?horizonDays=7` returns 25 districts. Backend in-memory store clears on restart — publish again after restart.
 
-### CNN habitat photos (ADR 003 / 005) — v0
+### CNN habitat photos (ADR 003 / 005) — v0 / sklearn v1
 
 OpenAPI loop: `GET /internal/ml/photos/pending` → score image → `POST /internal/ml/cnn-results`.
 
-Scorer: trained **sklearn** classifier on labeled ImageFolder data when `models/cnn_sklearn_v1.joblib` exists; otherwise Pillow heuristic. Labels match OpenAPI `CnnLabel`.
+Scorer: trained **sklearn** RGB-hist classifier when `models/cnn_sklearn_v1.joblib` exists; otherwise Pillow heuristic. Labels match OpenAPI `CnnLabel`.
+
+**Labeled sample:** `data/sample/cnn_labeled/` holds **real Wikimedia Commons photos** (32/class), mapped from Commons categories → `breeding_likely` / `breeding_unlikely` / `uncertain`. Provenance in `MANIFEST.json`. Not HITL — replace with reviewed citizen photos when available.
 
 ```bash
-# generate sample labels + train (writes models/cnn_sklearn_v1.joblib)
-uv run python -m dengue_ml.cnn.train --generate-synthetic --data-dir data/sample/cnn_labeled
+# refresh Commons sample (clears folders) then train
+uv run python scripts/prepare_cnn_labeled.py --clear --per-class 32
+uv run python -m dengue_ml.cnn.train --data-dir data/sample/cnn_labeled
+
+# optional smoke: synthetic colors only (unit tests)
+uv run python -m dengue_ml.cnn.train --generate-synthetic --data-dir /tmp/cnn_synth
 
 # poll backend pending photos and POST results
 uv run python -m dengue_ml.cnn --dry-run-pending
 uv run python -m dengue_ml.cnn
 ```
 
-Replace synthetic folders with real HITL-labeled photos under `data/sample/cnn_labeled/<label>/` and re-train.
+Latest held-out metrics: [`data/sample/cnn_sklearn_v1_metrics.json`](data/sample/cnn_sklearn_v1_metrics.json).
 
 ## Layout
 
@@ -244,11 +250,12 @@ src/dengue_ml/          # installable package (uv / editable)
   forecasting/          # baselines, LightGBM, export, publish, rolling-origin eval
   cnn/                  # habitat photo heuristic + pending/results client (v0)
   utils/                # mae / rmse / mase
+scripts/                # data prep (e.g. Commons → cnn_labeled)
 notebooks/              # 01_eda; 02_baselines; 03_weather_covariates
 data/reference/         # RDHS centroids for weather points
 data/raw/               # full extracts + nasa_power cache (gitignored)
 data/processed/         # analysis-ready CSVs (gitignored)
-data/sample/            # tracked samples + Module 1/2 metrics/plots
+data/sample/            # tracked samples + Module 1/2 metrics/plots + cnn_labeled
 models/                 # weights (gitignored)
 ```
 

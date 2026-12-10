@@ -1,0 +1,972 @@
+{
+  "source": "wikimedia_commons",
+  "labeling": "commons_category_map",
+  "note": "Real photos from Wikimedia Commons categories mapped to habitat labels (not HITL). Replace with reviewed citizen photos when available.",
+  "counts": {
+    "breeding_likely": 32,
+    "breeding_unlikely": 32,
+    "uncertain": 32
+  },
+  "images": [
+    {
+      "path": "breeding_likely/breeding_likely_000.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:2021-02-05 Pneum\u00e0tics vells a Garpeny, Museros 01.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2021-02-05_Pneum%C3%A0tics_vells_a_Garpeny%2C_Museros_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Pacopac",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_001.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:2021-02-05 Pneum\u00e0tics vells a Garpeny, Museros 02.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2021-02-05_Pneum%C3%A0tics_vells_a_Garpeny%2C_Museros_02.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Pacopac",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_002.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:2024-07-11. \u041a\u0440\u0430\u0441\u043d\u043e\u0434\u0430\u0440 DSC 2167.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2024-07-11._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80_DSC_2167.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Andrey Butko",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_003.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:2024-07-11. \u041a\u0440\u0430\u0441\u043d\u043e\u0434\u0430\u0440 DSC 2168.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2024-07-11._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80_DSC_2168.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Andrey Butko",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_004.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:ABANDONED TYRES.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AABANDONED_TYRES.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "WangaripatrickKE",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_005.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Ausrangiertes (1).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AAusrangiertes_%281%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "artist": "Raymond Zoller from Tbilisi, Georgia",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_006.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Bald tyre.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABald_tyre.jpg",
+      "license": "CC0",
+      "artist": "PookieFugglestein",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_007.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Bicicleter\u00eda con Historia (7562284918).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABicicleter%C3%ADa_con_Historia_%287562284918%29.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Gobierno de la Ciudad de Buenos Aires from Ciudad Aut\u00f3noma de Buenos Aires, Argentina",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_008.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Bronevaya ul 6 obochiny.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABronevaya_ul_6_obochiny.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "13243546A",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_009.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Car tire floating in the Baltic Jurata.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ACar_tire_floating_in_the_Baltic_Jurata.JPG",
+      "license": "CC BY-SA 4.0",
+      "artist": "MOs810",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_010.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Caucho viejo.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ACaucho_viejo.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Rjcastillo",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_011.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Ceratonia siliqua outline Morocco.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ACeratonia_siliqua_outline_Morocco.jpg",
+      "license": "CC BY-SA 3.0",
+      "artist": "L. Mahin",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_012.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Child playing on old Tyre at Inle.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AChild_playing_on_old_Tyre_at_Inle.JPG",
+      "license": "CC0",
+      "artist": "Mydaydream89",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_013.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Coco Beach Scene - Oyster Bay District - Dar es Salaam - Tanzania.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ACoco_Beach_Scene_-_Oyster_Bay_District_-_Dar_es_Salaam_-_Tanzania.jpg",
+      "license": "CC BY-SA 3.0",
+      "artist": "Adam Jones, Ph.D.",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_014.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Collado Villalba 1977 14.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ACollado_Villalba_1977_14.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "LBM1948",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_015.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:DOM Las Terrenas, Playa Las Terrenas 0036.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ADOM_Las_Terrenas%2C_Playa_Las_Terrenas_0036.jpg",
+      "license": "CC BY 4.0",
+      "artist": "-wuppertaler",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_016.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Deux Pneus.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ADeux_Pneus.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "CrushedUnicorn",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_017.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Die (143104424).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ADie_%28143104424%29.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Till Krech from Berlin, Germany",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_018.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Firestone Sky Champion 19.00 - 23 Heavy Duty (7325853812).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AFirestone_Sky_Champion_19.00_-_23_Heavy_Duty_%287325853812%29.jpg",
+      "license": "CC BY 2.0",
+      "artist": "happy days photos and art",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_019.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Holice, hromada pneumatik.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AHolice%2C_hromada_pneumatik.jpg",
+      "license": "CC BY-SA 3.0",
+      "artist": "\u0160J\u016f (cs:\u0160J\u016f)",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_020.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Holice, hromada pneumatik (01).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AHolice%2C_hromada_pneumatik_%2801%29.jpg",
+      "license": "CC BY-SA 3.0",
+      "artist": "\u0160J\u016f (cs:\u0160J\u016f)",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_021.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Landschaftsschutzgebiet R\u00f6derhofer Teiche und Egenstedter Forst - Alter Reifen auf der Sonnenberg-S\u00fcdhangweide (1).JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ALandschaftsschutzgebiet_R%C3%B6derhofer_Teiche_und_Egenstedter_Forst_-_Alter_Reifen_auf_der_Sonnenberg-S%C3%BCdhangweide_%281%29.JPG",
+      "license": "CC BY-SA 4.0",
+      "artist": "Ragnar1904",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_022.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Landschaftsschutzgebiet R\u00f6derhofer Teiche und Egenstedter Forst - Alter Reifen auf der Sonnenberg-S\u00fcdhangweide (4).JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ALandschaftsschutzgebiet_R%C3%B6derhofer_Teiche_und_Egenstedter_Forst_-_Alter_Reifen_auf_der_Sonnenberg-S%C3%BCdhangweide_%284%29.JPG",
+      "license": "CC BY-SA 4.0",
+      "artist": "Ragnar1904",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_023.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:Marine debris in Sweden 2020-2.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AMarine_debris_in_Sweden_2020-2.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Frankie Fouganthin",
+      "query": "Category:Abandoned tires"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_024.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:1993-06-15 - aerial - MIDDLETON - Tire Pile - 002.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1993-06-15_-_aerial_-_MIDDLETON_-_Tire_Pile_-_002.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Massachusetts Dept. of Environmental Protection",
+      "query": "Category:Tire piles"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_025.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:1993-06-15 - aerial - MIDDLETON - Tire Pile - 003.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1993-06-15_-_aerial_-_MIDDLETON_-_Tire_Pile_-_003.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Massachusetts Dept. of Environmental Protection",
+      "query": "Category:Tire piles"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_026.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:1993-06-15 - aerial - MIDDLETON - Tire Pile - 004.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1993-06-15_-_aerial_-_MIDDLETON_-_Tire_Pile_-_004.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Massachusetts Dept. of Environmental Protection",
+      "query": "Category:Tire piles"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_027.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:1993-06-19 - aerial - MIDDLETON - Tire Pile - 002.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1993-06-19_-_aerial_-_MIDDLETON_-_Tire_Pile_-_002.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Massachusetts Dept. of Environmental Protection",
+      "query": "Category:Tire piles"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_028.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:1993-06-19 - aerial - MIDDLETON - Tire Pile - 003.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1993-06-19_-_aerial_-_MIDDLETON_-_Tire_Pile_-_003.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Massachusetts Dept. of Environmental Protection",
+      "query": "Category:Tire piles"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_029.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:1993-06-19 - aerial - MIDDLETON - Tire Pile - 004.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1993-06-19_-_aerial_-_MIDDLETON_-_Tire_Pile_-_004.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Massachusetts Dept. of Environmental Protection",
+      "query": "Category:Tire piles"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_030.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:1993-06-19 - aerial - MIDDLETON - Tire Pile - 005.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1993-06-19_-_aerial_-_MIDDLETON_-_Tire_Pile_-_005.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Massachusetts Dept. of Environmental Protection",
+      "query": "Category:Tire piles"
+    },
+    {
+      "path": "breeding_likely/breeding_likely_031.jpg",
+      "label": "breeding_likely",
+      "source": "wikimedia_commons",
+      "title": "File:1993-06-19 - aerial - MIDDLETON - Tire Pile - 006.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1993-06-19_-_aerial_-_MIDDLETON_-_Tire_Pile_-_006.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Massachusetts Dept. of Environmental Protection",
+      "query": "Category:Tire piles"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_000.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:\"Desert of asphalt\" (12465228594).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%22Desert_of_asphalt%22_%2812465228594%29.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Jorge L\u00e1scar from Australia",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_001.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:(partially) obstructed views (5391469738).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%28partially%29_obstructed_views_%285391469738%29.jpg",
+      "license": "CC BY 2.0",
+      "artist": "bill lapp from Saint John, New Brunswick, Canada",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_002.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:100 North, newly constructed road, curb, gutter.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A100_North%2C_newly_constructed_road%2C_curb%2C_gutter.jpg",
+      "license": "CC BY-SA 3.0",
+      "artist": "NataleeJo",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_003.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:100e aniversaire d'Ivry sur le lac.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A100e_aniversaire_d%27Ivry_sur_le_lac.jpg",
+      "license": "CC BY-SA 3.0",
+      "artist": "EdM323",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_004.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:106 cunetas asfalto calle sucre (12523244613).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A106_cunetas_asfalto_calle_sucre_%2812523244613%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "artist": "MunicipioPinas from Pi\u00f1as, Ecuador",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_005.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2007 xx xx - 124@Goshen - NB 01.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2007_xx_xx_-_124%40Goshen_-_NB_01.JPG",
+      "license": "CC BY-SA 2.5",
+      "artist": "Coworker; uploaded by Andrew Bossi",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_006.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2007 xx xx - 124@Goshen - SB.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2007_xx_xx_-_124%40Goshen_-_SB.JPG",
+      "license": "CC BY-SA 2.5",
+      "artist": "Coworker; uploaded by Andrew Bossi",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_007.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:20100702img2.png",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A20100702img2.png",
+      "license": "Public domain",
+      "artist": "Wvy8616",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_008.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2014-06-22 17 50 43 Newly paved segment of Alternate U.S. Route 93 in Elko County, Nevada.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2014-06-22_17_50_43_Newly_paved_segment_of_Alternate_U.S._Route_93_in_Elko_County%2C_Nevada.JPG",
+      "license": "CC BY-SA 3.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_009.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2014-07-05 12 57 50 Freshly paved ramp at the Bonneville Salt Flats Rest Area on Interstate 80 near the Bonneville Salt Flats, Utah.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2014-07-05_12_57_50_Freshly_paved_ramp_at_the_Bonneville_Salt_Flats_Rest_Area_on_Interstate_80_near_the_Bonneville_Salt_Flats%2C_Utah.JPG",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_010.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2014-09-07 15 24 08 Lizard in Elko, Nevada.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2014-09-07_15_24_08_Lizard_in_Elko%2C_Nevada.JPG",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_011.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2015-11-03 13 36 53 View east along a section of Nipton Road near Nipton, California with reddish asphaltic concrete.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2015-11-03_13_36_53_View_east_along_a_section_of_Nipton_Road_near_Nipton%2C_California_with_reddish_asphaltic_concrete.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_012.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 13 03 25 Re-paving and widening of the south shoulder of Franklin Farm Road near Tranquility Lane in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_13_03_25_Re-paving_and_widening_of_the_south_shoulder_of_Franklin_Farm_Road_near_Tranquility_Lane_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_013.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 13 03 41 Re-paving and widening of the south shoulder of Franklin Farm Road near Tranquility Lane in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_13_03_41_Re-paving_and_widening_of_the_south_shoulder_of_Franklin_Farm_Road_near_Tranquility_Lane_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_014.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 13 12 24 View east along Franklin Farm Road east of Old Dairy Road just before shoulder widening and repaving begins in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_13_12_24_View_east_along_Franklin_Farm_Road_east_of_Old_Dairy_Road_just_before_shoulder_widening_and_repaving_begins_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_015.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 13 21 46 View west along Franklin Farm Road west of Fairfax County Parkway (Virginia State Route 286) just before repaving begins in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_13_21_46_View_west_along_Franklin_Farm_Road_west_of_Fairfax_County_Parkway_%28Virginia_State_Route_286%29_just_before_repaving_begins_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_016.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 13 27 07 View east along Franklin Farm Road east of Wrenn House Lane just before shoulder widening and repaving begins in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_13_27_07_View_east_along_Franklin_Farm_Road_east_of_Wrenn_House_Lane_just_before_shoulder_widening_and_repaving_begins_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_017.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 14 42 20 View west along Franklin Farm Road west of Willow Glen Drive just before shoulder widening and repaving begins in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_14_42_20_View_west_along_Franklin_Farm_Road_west_of_Willow_Glen_Drive_just_before_shoulder_widening_and_repaving_begins_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_018.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 15 04 47 View east along Franklin Farm Road east of Old Dairy Road just after the south shoulder was repaved and widened in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_15_04_47_View_east_along_Franklin_Farm_Road_east_of_Old_Dairy_Road_just_after_the_south_shoulder_was_repaved_and_widened_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_019.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 15 04 51 View west along Franklin Farm Road west of Stone Heather Drive just after the south shoulder was repaved and widened in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_15_04_51_View_west_along_Franklin_Farm_Road_west_of_Stone_Heather_Drive_just_after_the_south_shoulder_was_repaved_and_widened_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_020.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 15 08 38 View west along Franklin Farm Road west of Old Dairy Road just after the south shoulder was repaved and widened in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_15_08_38_View_west_along_Franklin_Farm_Road_west_of_Old_Dairy_Road_just_after_the_south_shoulder_was_repaved_and_widened_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_021.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-04-25 15 08 57 View west along Franklin Farm Road west of Old Dairy Road just after the south shoulder was repaved and widened but before likewise was done to the north shoulder in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-04-25_15_08_57_View_west_along_Franklin_Farm_Road_west_of_Old_Dairy_Road_just_after_the_south_shoulder_was_repaved_and_widened_but_before_likewise_was_done_to_the_north_shoulder_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_022.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-05-16 13 00 22 View west along Franklin Farm Road from near Tranquility Lane, just after a new asphalt base for shoulders has been layed down but before the main lanes have been re-paved.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-05-16_13_00_22_View_west_along_Franklin_Farm_Road_from_near_Tranquility_Lane%2C_just_after_a_new_asphalt_base_for_shoulders_has_been_layed_down_but_before_the_main_lanes_have_been_re-paved.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_023.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:2016-05-23 14 07 53 View west along Franklin Farm Road from Tranquility Lane in the Franklin Farm section of Oak Hill, Fairfax County, Virginia, just after re-paving.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2016-05-23_14_07_53_View_west_along_Franklin_Farm_Road_from_Tranquility_Lane_in_the_Franklin_Farm_section_of_Oak_Hill%2C_Fairfax_County%2C_Virginia%2C_just_after_re-paving.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Famartin",
+      "query": "Category:Asphalt roads"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_024.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:'go slow' Traffic sign - Bangalore.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%27go_slow%27_Traffic_sign_-_Bangalore.jpg",
+      "license": "CC0",
+      "artist": "Pappinupappi1001",
+      "query": "Category:Sidewalks"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_025.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:(Metropolitan Museum of Art, 5th Ave. and 81st St.) (3523617889).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%28Metropolitan_Museum_of_Art%2C_5th_Ave._and_81st_St.%29_%283523617889%29.jpg",
+      "license": "No restrictions",
+      "artist": "New York Public Library",
+      "query": "Category:Sidewalks"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_026.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:(No. 1053 George Leary - Chas. P. Pevin - Henry Phipps - No - (3524424566).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%28No._1053_George_Leary_-_Chas._P._Pevin_-_Henry_Phipps_-_No_-_%283524424566%29.jpg",
+      "license": "No restrictions",
+      "artist": "New York Public Library",
+      "query": "Category:Sidewalks"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_027.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:(No. 126 Johnson Cowdoin and Co. - No. 140 Hardman Piano Co.) (3524435094).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%28No._126_Johnson_Cowdoin_and_Co._-_No._140_Hardman_Piano_Co.%29_%283524435094%29.jpg",
+      "license": "No restrictions",
+      "artist": "New York Public Library",
+      "query": "Category:Sidewalks"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_028.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:(No. 152 F. Schumacher and Co., West 20th St. - Crouch and Fitzg - (3524434720).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%28No._152_F._Schumacher_and_Co.%2C_West_20th_St._-_Crouch_and_Fitzg_-_%283524434720%29.jpg",
+      "license": "No restrictions",
+      "artist": "New York Public Library",
+      "query": "Category:Sidewalks"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_029.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:(No. 345 McCutcheon and Co., McKnight Realty Co. - No. 257 B. - (3523624463).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%28No._345_McCutcheon_and_Co.%2C_McKnight_Realty_Co._-_No._257_B._-_%283523624463%29.jpg",
+      "license": "No restrictions",
+      "artist": "New York Public Library",
+      "query": "Category:Sidewalks"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_030.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:(No. 450 Mirror, candies - Knox, hatter - New Public Library - (3524430600).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%28No._450_Mirror%2C_candies_-_Knox%2C_hatter_-_New_Public_Library_-_%283524430600%29.jpg",
+      "license": "No restrictions",
+      "artist": "New York Public Library",
+      "query": "Category:Sidewalks"
+    },
+    {
+      "path": "breeding_unlikely/breeding_unlikely_031.jpg",
+      "label": "breeding_unlikely",
+      "source": "wikimedia_commons",
+      "title": "File:(No. 507 Mrs. C.H. Gardner - East 49th St. - Belgravia Apart - (3523621373).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A%28No._507_Mrs._C.H._Gardner_-_East_49th_St._-_Belgravia_Apart_-_%283523621373%29.jpg",
+      "license": "No restrictions",
+      "artist": "New York Public Library",
+      "query": "Category:Sidewalks"
+    },
+    {
+      "path": "uncertain/uncertain_000.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:2009-365-195 Checking Out the Deep End of the Pool (3722128269).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2009-365-195_Checking_Out_the_Deep_End_of_the_Pool_%283722128269%29.jpg",
+      "license": "CC BY 2.0",
+      "artist": "cogdogblog",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_001.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:6.d\u00edl html m34307a46.png",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A6.d%C3%ADl_html_m34307a46.png",
+      "license": "Public domain",
+      "artist": "Mary H.\n\nNorthend",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_002.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:AT-34724 Schloss Rosegg, Lukretia 013.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AAT-34724_Schloss_Rosegg%2C_Lukretia_013.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "This photograph was taken by Hubertl and released under the license(s) stated below. You are free to use it for any purpose as long as you credit the author, the Source (Wikimedia Commons) and the lic",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_003.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:AT-34724 Schloss Rosegg, Lukretia 014.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AAT-34724_Schloss_Rosegg%2C_Lukretia_014.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "This photograph was taken by Hubertl and released under the license(s) stated below. You are free to use it for any purpose as long as you credit the author, the Source (Wikimedia Commons) and the lic",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_004.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:A pair of bulbuls.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AA_pair_of_bulbuls.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Sneha G Gupta",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_005.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Atalanta and Hippomenes in pond at Quex House Birchington Kent England.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3AAtalanta_and_Hippomenes_in_pond_at_Quex_House_Birchington_Kent_England.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Acabashi",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_006.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Badewanne f\u00fcr Vogel.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABadewanne_f%C3%BCr_Vogel.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "CaJa1825",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_007.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bebedero de agua para pajaros.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABebedero_de_agua_para_pajaros.JPG",
+      "license": "CC BY 3.0",
+      "artist": "Gelpgim22 (Sergio Panei Pitrau)",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_008.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird's wisdom.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird%27s_wisdom.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Lavish56Sharma",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_009.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird-lore (1914) (14568728590).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird-lore_%281914%29_%2814568728590%29.jpg",
+      "license": "No restrictions",
+      "artist": "Internet Archive Book Images",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_010.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird-lore (1922) (14564924159).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird-lore_%281922%29_%2814564924159%29.jpg",
+      "license": "No restrictions",
+      "artist": "Internet Archive Book Images",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_011.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird Bath (145916361).jpeg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird_Bath_%28145916361%29.jpeg",
+      "license": "CC0",
+      "artist": "Benjamin Balazs",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_012.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird Bath (26044313833).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird_Bath_%2826044313833%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "artist": "DAVID S. FERRY III from PLANT CITY,FL., U.S.A.",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_013.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird bath.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird_bath.JPG",
+      "license": "CC BY-SA 3.0",
+      "artist": "Photo by and (c)2007 Jina Lee",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_014.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird bath (25906175732).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird_bath_%2825906175732%29.jpg",
+      "license": "CC0",
+      "artist": "Benjamin Bal\u00e1zs from Hungary",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_015.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird bath (4359838634).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird_bath_%284359838634%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "artist": "Lee Haywood from Wollaton, Nottingham, England",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_016.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird bath fountain.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird_bath_fountain.jpg",
+      "license": "Public domain",
+      "artist": "An acquaintance.",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_017.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird in bird bath.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird_in_bird_bath.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Karen Tucker from Renton, WA, USA",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_018.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Bird lore (1918) (14752978624).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABird_lore_%281918%29_%2814752978624%29.jpg",
+      "license": "No restrictions",
+      "artist": "Internet Archive Book Images",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_019.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Birdbath007.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABirdbath007.jpg",
+      "license": "Public domain",
+      "artist": "Bryanwake at en.wikipedia",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_020.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Birdbath 2069 (498292840).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABirdbath_2069_%28498292840%29.jpg",
+      "license": "CC BY 2.0",
+      "artist": "James Emery from Douglasville, United States",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_021.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Birdbath 2070 (498330573).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABirdbath_2070_%28498330573%29.jpg",
+      "license": "CC BY 2.0",
+      "artist": "James Emery from Douglasville, United States",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_022.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Birdbath crisis.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABirdbath_crisis.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Lookandlike",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_023.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:Blackbird and Sparrows,.JPG",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3ABlackbird_and_Sparrows%2C.JPG",
+      "license": "CC0",
+      "artist": "Alf Beard",
+      "query": "Category:Bird baths"
+    },
+    {
+      "path": "uncertain/uncertain_024.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:11-11-24-basel-by-ralfr-176.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A11-11-24-basel-by-ralfr-176.jpg",
+      "license": "FAL",
+      "artist": "Ralf Roletschek (talk)",
+      "query": "Category:Rain gutters"
+    },
+    {
+      "path": "uncertain/uncertain_025.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:1850 House in the French Quarter.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1850_House_in_the_French_Quarter.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Howie Luvzus",
+      "query": "Category:Rain gutters"
+    },
+    {
+      "path": "uncertain/uncertain_026.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:1st Century Vila Formosa Roman Bridge - Reverse Side - Apr 2011.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A1st_Century_Vila_Formosa_Roman_Bridge_-_Reverse_Side_-_Apr_2011.jpg",
+      "license": "CC BY 2.0",
+      "artist": "Ken &amp; Nyetta",
+      "query": "Category:Rain gutters"
+    },
+    {
+      "path": "uncertain/uncertain_027.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:2015-365-185 Gutter Rain Dance (19422570802).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A2015-365-185_Gutter_Rain_Dance_%2819422570802%29.jpg",
+      "license": "CC BY 2.0",
+      "artist": "cogdogblog",
+      "query": "Category:Rain gutters"
+    },
+    {
+      "path": "uncertain/uncertain_028.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:4 Blois (21) (12883003055).jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A4_Blois_%2821%29_%2812883003055%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "artist": "xorge",
+      "query": "Category:Rain gutters"
+    },
+    {
+      "path": "uncertain/uncertain_029.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:5-1-1-applicazioni-zintek.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A5-1-1-applicazioni-zintek.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Zintek",
+      "query": "Category:Rain gutters"
+    },
+    {
+      "path": "uncertain/uncertain_030.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:5-1-2-applicazioni-zintek.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A5-1-2-applicazioni-zintek.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Zintek",
+      "query": "Category:Rain gutters"
+    },
+    {
+      "path": "uncertain/uncertain_031.jpg",
+      "label": "uncertain",
+      "source": "wikimedia_commons",
+      "title": "File:5-1-3-applicazioni-zintek.jpg",
+      "pageUrl": "https://commons.wikimedia.org/wiki/File%3A5-1-3-applicazioni-zintek.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Zintek",
+      "query": "Category:Rain gutters"
+    }
+  ]
+}
