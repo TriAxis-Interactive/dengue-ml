@@ -81,6 +81,24 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("data/processed/cnn_labeled_hitl"),
     )
     parser.add_argument(
+        "--bootstrap-dir",
+        type=Path,
+        default=Path("data/sample/cnn_labeled"),
+        help="Commons/HITL bootstrap ImageFolder merged before torch retrain",
+    )
+    parser.add_argument(
+        "--train-dir",
+        type=Path,
+        default=Path("data/processed/cnn_train_merged"),
+        help="Merged bootstrap+citizen ImageFolder used for --retrain-torch",
+    )
+    parser.add_argument(
+        "--merge-bootstrap",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Merge bootstrap + citizen labels before torch retrain (default: on)",
+    )
+    parser.add_argument(
         "--ops-log",
         type=Path,
         default=Path("data/processed/ops_daily.jsonl"),
@@ -132,13 +150,43 @@ def main(argv: list[str] | None = None) -> int:
             exit_code = 1
 
     if args.retrain_torch:
-        n = _count_trainable(args.hitl_out_dir)
+        train_dir = args.hitl_out_dir
+        merge_info: dict | None = None
+        if args.merge_bootstrap:
+            try:
+                import importlib.util
+
+                spec = importlib.util.spec_from_file_location(
+                    "prepare_hitl_train_dir",
+                    Path(__file__).with_name("prepare_hitl_train_dir.py"),
+                )
+                mod = importlib.util.module_from_spec(spec)
+                assert spec.loader is not None
+                spec.loader.exec_module(mod)
+                merge_info = mod.prepare_train_dir(
+                    bootstrap_dir=args.bootstrap_dir,
+                    citizen_dir=args.hitl_out_dir,
+                    out_dir=args.train_dir,
+                )
+                payload["hitlTrainMerge"] = merge_info
+                train_dir = args.train_dir
+            except Exception as exc:  # noqa: BLE001
+                payload["hitlTrainMerge"] = {"ok": False, "error": str(exc)}
+                exit_code = 1
+                train_dir = args.hitl_out_dir
+
+        n = _count_trainable(train_dir)
         payload["hitlImageCount"] = n
+        payload["hitlTrainDir"] = str(train_dir).replace("\\", "/")
         if n < args.hitl_min_images:
             payload["retrainTorch"] = {
                 "ok": False,
                 "skipped": True,
                 "reason": f"need>={args.hitl_min_images} images, have {n}",
+                "hint": (
+                    "Seed data/sample/cnn_labeled or pull citizen reviews; "
+                    "weekly cron merges bootstrap+citizen by default"
+                ),
             }
         else:
             try:
@@ -148,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
 
                 metrics = train_torch_classifier(
-                    args.hitl_out_dir,
+                    train_dir,
                     model_path=DEFAULT_TORCH_PATH,
                     epochs=args.epochs,
                 )
@@ -156,7 +204,24 @@ def main(argv: list[str] | None = None) -> int:
                 metrics_path.write_text(
                     json.dumps(metrics, indent=2) + "\n", encoding="utf-8"
                 )
-                payload["retrainTorch"] = {"ok": True, **metrics}
+                try:
+                    import importlib.util
+
+                    spec = importlib.util.spec_from_file_location(
+                        "write_model_manifest",
+                        Path(__file__).with_name("write_model_manifest.py"),
+                    )
+                    man = importlib.util.module_from_spec(spec)
+                    assert spec.loader is not None
+                    spec.loader.exec_module(man)
+                    payload["modelManifest"] = man.write_manifest(Path("models"))
+                except Exception as man_exc:  # noqa: BLE001
+                    payload["modelManifest"] = {"ok": False, "error": str(man_exc)}
+                payload["retrainTorch"] = {
+                    "ok": True,
+                    "trainDir": str(train_dir).replace("\\", "/"),
+                    **metrics,
+                }
             except Exception as exc:  # noqa: BLE001
                 payload["retrainTorch"] = {"ok": False, "error": str(exc)}
                 exit_code = 1
