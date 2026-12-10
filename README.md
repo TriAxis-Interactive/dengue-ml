@@ -35,7 +35,7 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Hybrid h=1 LGBM + naïve h≥2 | **Closed** — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; ADR 007 in `dengue-shared` |
 | COVID interruption (exclude / down-weight) | **Promoted exclude** (`feat/forecast-covid-interruption`) | Drop 2020–2022 from LGBM train; see ablation CSV |
 | Regime-aware wrapper (`regime_hybrid`) | **Evaluated** — does not beat hybrid overall | Normal≡hybrid; abnormal→persistence-heavy h=1 |
-| Forecast export → backend (ADR 003) | **Next** (after this branch merges) | Not started |
+| Forecast export → backend (ADR 003) | **In progress** (`feat/forecast-export`) | `forecasting/export.py` → ForecastBatch JSON |
 
 ### Module 1 verdict
 
@@ -168,7 +168,22 @@ Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_compari
 - Weather + LightGBM help mainly at **h=1**; full-horizon LGBM is not the production forecaster (Module 2 horizon / COL plots).
 - **Exclude 2020–2022** from LightGBM training (do not invent those years); small but honest MAE gain on the hybrid champion.
 - Ship **horizon-aware** forecasts: hybrid (or ML) at 1 week, naïve at 2–4 weeks; prefer prediction **intervals** over chasing tiny MAE deltas.
-- Next after this branch merges: **export to backend** (ADR 003).
+- Next: POST the ForecastBatch to backend when `dengue-backend` accepts `/internal/ml/forecasts`.
+
+### Forecast export (ADR 003)
+
+Champion path → OpenAPI `ForecastBatch` for `POST /internal/ml/forecasts`:
+
+- Model: `hybrid_h1_naive` + COVID exclude (`modelVersion`: `forecast-hybrid-h1-covidexcl-2026.12.10`)
+- Horizons: **7 / 14 / 28** days (1 / 2 / 4 weeks)
+- `districtCode`: 25 admin codes; **KLM → AMP** for the product contract
+- Includes simple `confidenceLow` / `confidenceHigh` and `riskLevel` from trailing percentiles
+
+```bash
+uv run python -c "from pathlib import Path; from dengue_ml.forecasting import build_forecast_batch_from_processed, write_forecast_batch; b=build_forecast_batch_from_processed(Path('data/processed/weekly_cases_clean.csv'), Path('data/processed/weekly_weather.csv')); write_forecast_batch(b, Path('data/sample/forecast_batch_sample.json')); print(len(b['items']), b['modelVersion'])"
+```
+
+Sample payload: [`data/sample/forecast_batch_sample.json`](data/sample/forecast_batch_sample.json).
 
 ## Layout
 

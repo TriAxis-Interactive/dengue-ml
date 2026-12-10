@@ -51,6 +51,7 @@ data/sample/*
 !data/sample/regime_hybrid_vs_naive.csv
 !data/sample/regime_hybrid_by_regime.csv
 !data/sample/regime_hybrid_slice_comparison.csv
+!data/sample/forecast_batch_sample.json
 models/*
 !models/.gitkeep
 
