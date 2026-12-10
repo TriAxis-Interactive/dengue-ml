@@ -48,6 +48,9 @@ data/sample/*
 !data/sample/forecast_beat_naive_ablation.csv
 !data/sample/covid_interruption_ablation.csv
 !data/sample/covid_interruption_mae_by_horizon.csv
+!data/sample/regime_hybrid_vs_naive.csv
+!data/sample/regime_hybrid_by_regime.csv
+!data/sample/regime_hybrid_slice_comparison.csv
 models/*
 !models/.gitkeep
 

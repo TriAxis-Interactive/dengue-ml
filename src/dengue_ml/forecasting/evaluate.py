@@ -12,6 +12,13 @@ from dengue_ml.data.feature_engineering import (
     build_case_weather_feature_frame,
 )
 from dengue_ml.forecasting.baselines import DEFAULT_SEASONALITY, add_baseline_forecasts
+from dengue_ml.forecasting.regime import (
+    DEFAULT_ABNORMAL_H1_BLEND,
+    DEFAULT_DROP_RATIO,
+    DEFAULT_LOOKBACK_WEEKS,
+    DEFAULT_NORMAL_H1_BLEND,
+    detect_unit_regime,
+)
 from dengue_ml.forecasting.train_lgbm import (
     CASE_FEATURE_COLS,
     CASE_WEATHER_FEATURE_COLS,
@@ -30,6 +37,7 @@ SUPPORTED_MODELS = (
     "seasonal_naive",
     "lightgbm",
     "hybrid_h1_naive",
+    "regime_hybrid",
     "ets",
 )
 
@@ -63,6 +71,7 @@ def _metric_row(
     y_pred: pd.Series,
     y_train: pd.Series,
     scale_seasonality: int,
+    regime: str | None = None,
 ) -> dict[str, object]:
     y_t = pd.to_numeric(y_true, errors="coerce").astype(float).to_numpy()
     y_p = pd.to_numeric(y_pred, errors="coerce").astype(float).to_numpy()
@@ -79,6 +88,8 @@ def _metric_row(
         "rmse": rmse(y_true, y_pred),
         "mase": mase(y_true, y_pred, y_train, seasonality=scale_seasonality),
     }
+    if regime is not None:
+        row["regime"] = regime
     for step, err in enumerate(abs_err, start=1):
         row[f"abs_err_h{step}"] = float(err) if np.isfinite(err) else np.nan
     return row
@@ -130,8 +141,11 @@ def evaluate_case_models_rolling_origin(
     models: Iterable[str] = ("naive", "seasonal_naive", "lightgbm"),
     lgbm_params: dict | None = None,
     blend_with_naive: float = 0.35,
-    hybrid_h1_blend: float = 0.7,
+    hybrid_h1_blend: float = DEFAULT_NORMAL_H1_BLEND,
     weather: pd.DataFrame | None = None,
+    regime_lookback_weeks: int = DEFAULT_LOOKBACK_WEEKS,
+    regime_drop_ratio: float = DEFAULT_DROP_RATIO,
+    regime_abnormal_h1_blend: float = DEFAULT_ABNORMAL_H1_BLEND,
 ) -> pd.DataFrame:
     """
     Expanding-window rolling-origin eval on a shared calendar.
@@ -139,6 +153,7 @@ def evaluate_case_models_rolling_origin(
     - naive / seasonal_naive: shift baselines on each series
     - lightgbm: pooled direct multi-horizon Δcases models (ŷ = last + Δ)
     - hybrid_h1_naive: LightGBM for h=1, lag-1 naïve for h>=2
+    - regime_hybrid: hybrid when normal; persistence-heavy h=1 when abnormal drop
     - ets: fast drift + seasonal-naïve blend
     - weather: optional weekly RDHS weather for leak-free lag covariates
     - Pass interruption_mode / interruption_weight via lgbm_params to
@@ -149,11 +164,16 @@ def evaluate_case_models_rolling_origin(
     if unknown:
         raise ValueError(f"Unknown models: {unknown}")
 
-    need_lgbm = "lightgbm" in model_list or "hybrid_h1_naive" in model_list
+    need_lgbm = (
+        "lightgbm" in model_list
+        or "hybrid_h1_naive" in model_list
+        or "regime_hybrid" in model_list
+    )
     need_features = need_lgbm
     need_baselines = (
         any(m in BASELINE_PRED_COLS for m in model_list)
         or "hybrid_h1_naive" in model_list
+        or "regime_hybrid" in model_list
     )
     feature_cols = (
         CASE_WEATHER_FEATURE_COLS if weather is not None else CASE_FEATURE_COLS
@@ -197,6 +217,7 @@ def evaluate_case_models_rolling_origin(
 
         lgbm_pred_map: dict[tuple[object, int], float] = {}
         hybrid_h1_map: dict[object, float] = {}
+        hybrid_h1_abnormal_map: dict[object, float] = {}
         if need_lgbm:
             models_h = fit_direct_horizon_models(
                 train,
@@ -218,7 +239,10 @@ def evaluate_case_models_rolling_origin(
                     lgbm_pred_map[(rec.rdhs_code, int(rec.horizon_step))] = float(
                         rec.pred_lightgbm
                     )
-            if "hybrid_h1_naive" in model_list:
+            need_hybrid_maps = (
+                "hybrid_h1_naive" in model_list or "regime_hybrid" in model_list
+            )
+            if need_hybrid_maps:
                 pred_h1 = predict_direct_horizon_cases(
                     models_h,
                     origin_rows,
@@ -230,6 +254,20 @@ def evaluate_case_models_rolling_origin(
                 for rec in pred_h1.itertuples(index=False):
                     if int(rec.horizon_step) == 1:
                         hybrid_h1_map[rec.rdhs_code] = float(rec.pred_lightgbm)
+            if "regime_hybrid" in model_list:
+                pred_h1_abn = predict_direct_horizon_cases(
+                    models_h,
+                    origin_rows,
+                    horizon=max(horizon, 1),
+                    value_col=value_col,
+                    blend_with_naive=regime_abnormal_h1_blend,
+                    feature_cols=feature_cols,
+                )
+                for rec in pred_h1_abn.itertuples(index=False):
+                    if int(rec.horizon_step) == 1:
+                        hybrid_h1_abnormal_map[rec.rdhs_code] = float(
+                            rec.pred_lightgbm
+                        )
 
         for unit, g_test in test.groupby(group_col, sort=True):
             g_test = g_test.sort_values("start_date", kind="mergesort")
@@ -244,6 +282,12 @@ def evaluate_case_models_rolling_origin(
 
             test_start = pd.Timestamp(g_test.iloc[0]["start_date"])
             test_end = pd.Timestamp(g_test.iloc[-1]["start_date"])
+            unit_regime = detect_unit_regime(
+                g_train,
+                value_col=value_col,
+                lookback_weeks=regime_lookback_weeks,
+                drop_ratio=regime_drop_ratio,
+            )
 
             ets_pred: np.ndarray | None = None
             if "ets" in model_list:
@@ -252,6 +296,7 @@ def evaluate_case_models_rolling_origin(
                 )
 
             for model_name in model_list:
+                row_regime: str | None = None
                 if model_name in BASELINE_PRED_COLS:
                     y_pred = g_test[BASELINE_PRED_COLS[model_name]]
                     scale = 1 if model_name == "naive" else seasonality
@@ -268,6 +313,21 @@ def evaluate_case_models_rolling_origin(
                     for h in range(1, horizon + 1):
                         if h == 1:
                             preds.append(hybrid_h1_map.get(unit, np.nan))
+                        else:
+                            preds.append(float(naive_vals[h - 1]))
+                    y_pred = pd.Series(preds, index=g_test.index)
+                    scale = 1
+                elif model_name == "regime_hybrid":
+                    row_regime = unit_regime
+                    if unit_regime == "abnormal":
+                        h1_pred = hybrid_h1_abnormal_map.get(unit, np.nan)
+                    else:
+                        h1_pred = hybrid_h1_map.get(unit, np.nan)
+                    naive_vals = g_test["pred_naive"].to_numpy(dtype=float)
+                    preds = []
+                    for h in range(1, horizon + 1):
+                        if h == 1:
+                            preds.append(h1_pred)
                         else:
                             preds.append(float(naive_vals[h - 1]))
                     y_pred = pd.Series(preds, index=g_test.index)
@@ -290,6 +350,7 @@ def evaluate_case_models_rolling_origin(
                         y_pred=y_pred,
                         y_train=y_train,
                         scale_seasonality=scale,
+                        regime=row_regime,
                     )
                 )
 
@@ -342,6 +403,26 @@ def summarize_baseline_metrics(origin_metrics: pd.DataFrame) -> pd.DataFrame:
 
 
 summarize_forecast_metrics = summarize_baseline_metrics
+
+
+def summarize_metrics_by_regime(origin_metrics: pd.DataFrame) -> pd.DataFrame:
+    """Mean MAE/RMSE/MASE by model and detected regime (regime_hybrid rows)."""
+    if origin_metrics.empty or "regime" not in origin_metrics.columns:
+        return pd.DataFrame(
+            columns=["scope", "model", "regime", "mae", "rmse", "mase", "n_blocks"]
+        )
+    subset = origin_metrics.dropna(subset=["regime"]).copy()
+    if subset.empty:
+        return pd.DataFrame(
+            columns=["scope", "model", "regime", "mae", "rmse", "mase", "n_blocks"]
+        )
+    grouped = (
+        subset.groupby(["model", "regime"], sort=True)
+        .agg(mae=("mae", "mean"), rmse=("rmse", "mean"), mase=("mase", "mean"), n_blocks=("mae", "size"))
+        .reset_index()
+    )
+    grouped.insert(0, "scope", "by_regime")
+    return grouped
 
 
 def horizon_step_errors(origin_metrics: pd.DataFrame) -> pd.DataFrame:

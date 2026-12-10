@@ -34,6 +34,7 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Weather lag features + re-score vs naïve | Done — full-horizon weather LGBM loses | leak-free lags in `feature_engineering.py` |
 | Hybrid h=1 LGBM + naïve h≥2 | **Closed** — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; ADR 007 in `dengue-shared` |
 | COVID interruption (exclude / down-weight) | **Promoted exclude** (`feat/forecast-covid-interruption`) | Drop 2020–2022 from LGBM train; see ablation CSV |
+| Regime-aware wrapper (`regime_hybrid`) | **Evaluated** — does not beat hybrid overall | Normal≡hybrid; abnormal→persistence-heavy h=1 |
 | Forecast export → backend (ADR 003) | **Next** (after this branch merges) | Not started |
 
 ### Module 1 verdict
@@ -101,6 +102,22 @@ Inspired by Talagala (R Medicine 2025): 2020–2022 WER counts are partly report
 | down-weight ×0.1 | 12.9426 | beats | worse |
 
 Do **not** invent COVID-era cases (Talagala Approach 2). Eval defaults `interruption_mode="exclude"` for LightGBM / hybrid fits.
+
+#### Regime-aware wrapper (normal vs abnormal)
+
+`regime_hybrid`: detect an abrupt drop at the origin (latest week &lt; 50% of prior 8-week median) → use persistence-heavy h=1 blend (0.95); otherwise identical to `hybrid_h1_naive` (blend 0.7). COVID exclude still applies to LGBM training.
+
+| Scope | Model | MAE | Notes |
+|-------|-------|----:|-------|
+| Overall | **hybrid_h1_naive** | **12.9378** | Champion (still) |
+| Overall | regime_hybrid | 12.9404 | Beats naïve; slightly behind hybrid |
+| Overall | naïve | 12.9492 | — |
+| Normal blocks (n=1466) | hybrid = regime_hybrid | 14.4963 | **No harm** vs hybrid on normal |
+| Abnormal blocks (n=380) | hybrid | **6.9256** | Best on this slice |
+| Abnormal blocks | regime_hybrid | 6.9379 | Between hybrid and naïve |
+| Abnormal blocks | naïve | 6.9434 | — |
+
+Tables: [`regime_hybrid_vs_naive.csv`](data/sample/regime_hybrid_vs_naive.csv), [`regime_hybrid_slice_comparison.csv`](data/sample/regime_hybrid_slice_comparison.csv). Wrapper is available for ops “adapt when flagged”; **do not replace** the hybrid champion until a detector/blend wins overall MAE.
 
 #### Overall (all RDHS)
 
