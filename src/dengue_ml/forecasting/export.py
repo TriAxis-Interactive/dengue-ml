@@ -202,12 +202,18 @@ def build_hybrid_point_forecasts(
     }
 
     last_level = origin_rows.set_index(group_col)[value_col].astype(float).to_dict()
-    district_map = (
-        origin_rows.drop_duplicates(group_col)
-        .set_index(group_col)["district"]
-        .astype(str)
-        .to_dict()
-    )
+    if "district" in origin_rows.columns:
+        district_map = (
+            origin_rows.drop_duplicates(group_col)
+            .set_index(group_col)["district"]
+            .astype(str)
+            .to_dict()
+        )
+    else:
+        # Optional display field; processed panels include it, but callers may omit it.
+        district_map = {
+            code: "" for code in origin_rows[group_col].drop_duplicates().tolist()
+        }
 
     rows: list[dict[str, Any]] = []
     for unit, g in train.groupby(group_col, sort=True):
