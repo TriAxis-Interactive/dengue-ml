@@ -26,8 +26,10 @@ CNN_LABELS = (
 
 HEURISTIC_MODEL_VERSION = "cnn-heuristic-v0-2026.12.10"
 TRAINED_MODEL_VERSION = "cnn-sklearn-v1-2026.12.10"
-DEFAULT_CNN_MODEL_VERSION = TRAINED_MODEL_VERSION
+TORCH_MODEL_VERSION = "cnn-torch-v1-2026.12.10"
+DEFAULT_CNN_MODEL_VERSION = TORCH_MODEL_VERSION
 DEFAULT_MODEL_PATH = Path("models/cnn_sklearn_v1.joblib")
+DEFAULT_TORCH_PATH = Path("models/cnn_torch_v1.pt")
 
 
 @lru_cache(maxsize=2)
@@ -75,12 +77,25 @@ def score_image_bytes(
     image_bytes: bytes,
     *,
     model_path: str | Path | None = None,
+    torch_model_path: str | Path | None = None,
 ) -> tuple[str, float, str]:
     """
     Return (label, confidence, scorer_id).
 
-    Uses trained model when `models/cnn_sklearn_v1.joblib` exists.
+    Preference: torch transfer model → sklearn RGB-hist → color heuristic.
     """
+    try:
+        from dengue_ml.cnn.torch_model import score_image_bytes_torch
+
+        torch_hit = score_image_bytes_torch(
+            image_bytes,
+            model_path=torch_model_path or DEFAULT_TORCH_PATH,
+        )
+        if torch_hit is not None:
+            return torch_hit
+    except ImportError:
+        pass
+
     path = Path(model_path) if model_path else DEFAULT_MODEL_PATH
     bundle = _load_trained(str(path))
     if bundle is None:
@@ -105,6 +120,7 @@ def analyze_image_bytes(
     model_version: str | None = None,
     analyzed_at: datetime | None = None,
     model_path: str | Path | None = None,
+    torch_model_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Build one OpenAPI CnnAnalysis object."""
     if analyzed_at is None:
@@ -113,12 +129,15 @@ def analyze_image_bytes(
         analyzed_at = analyzed_at.replace(tzinfo=timezone.utc)
 
     label, confidence, scorer = score_image_bytes(
-        image_bytes, model_path=model_path
+        image_bytes,
+        model_path=model_path,
+        torch_model_path=torch_model_path,
     )
     if model_version is None:
-        model_version = (
-            TRAINED_MODEL_VERSION if scorer == "sklearn_v1" else HEURISTIC_MODEL_VERSION
-        )
+        model_version = {
+            "torch_v1": TORCH_MODEL_VERSION,
+            "sklearn_v1": TRAINED_MODEL_VERSION,
+        }.get(scorer, HEURISTIC_MODEL_VERSION)
     return {
         "reportId": report_id,
         "label": label,

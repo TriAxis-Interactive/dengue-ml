@@ -38,7 +38,9 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Forecast export → backend (ADR 003) | **Done on `main`** | `export.py` + `publish.py` → POST `/internal/ml/forecasts` |
 | Forecasting track (Modules 1–2 + export/publish) | **Closed** | Next ML epic: CNN (habitat photos) |
 | CNN habitat loop (pending → score → results) | **On `main`** | `src/dengue_ml/cnn/` |
-| CNN labeled train → sklearn v1 scorer | **Done** (`ml/cnn-real-photos`) | Commons-labeled `cnn_labeled/` + `models/cnn_sklearn_v1.joblib` |
+| CNN labeled train → sklearn v1 scorer | **Done** | HITL-reviewed `cnn_labeled/` + sklearn artifact |
+| CNN transfer model (MobileNetV3) | **Done** (`ml/cnn-v2-hitl-torch-ops`) | `cnn/torch_model.py` → `models/cnn_torch_v1.pt` |
+| CNN ops (S3 pull + daily cron) | **Done** | `cnn/s3.py`, `scripts/ops_daily.py`, `.github/workflows/ops-daily.yml` |
 
 ### Module 1 verdict
 
@@ -219,28 +221,31 @@ uv run python -m dengue_ml.forecasting.publish --batch data/sample/forecast_batc
 
 Weekly refresh (manual ops): rebuild export → publish → confirm `GET /v1/forecasts?horizonDays=7` returns 25 districts. Backend in-memory store clears on restart — publish again after restart.
 
-### CNN habitat photos (ADR 003 / 005) — v0 / sklearn v1
+### CNN habitat photos (ADR 003 / 005) — HITL + torch v1
 
 OpenAPI loop: `GET /internal/ml/photos/pending` → score image → `POST /internal/ml/cnn-results`.
 
-Scorer: trained **sklearn** RGB-hist classifier when `models/cnn_sklearn_v1.joblib` exists; otherwise Pillow heuristic. Labels match OpenAPI `CnnLabel`.
+Scorer preference: **MobileNetV3 torch** → sklearn RGB-hist → Pillow heuristic. Labels match OpenAPI `CnnLabel`.
 
-**Labeled sample:** `data/sample/cnn_labeled/` holds **real Wikimedia Commons photos** (32/class), mapped from Commons categories → `breeding_likely` / `breeding_unlikely` / `uncertain`. Provenance in `MANIFEST.json`. Not HITL — replace with reviewed citizen photos when available.
+**Labeled sample:** `data/sample/cnn_labeled/` is **HITL-reviewed** (`cnn_hitl_reviews.jsonl` + `MANIFEST.json`). Bootstrap photos are Commons habitat categories; citizen-report corrections use the same JSONL schema when admin review (ADR 005) exports them.
 
 ```bash
-# refresh Commons sample (clears folders) then train
-uv run python scripts/prepare_cnn_labeled.py --clear --per-class 32
+# apply HITL reviews → ImageFolder
+uv run python scripts/hitl_apply_reviews.py --seed-from-manifest
+uv run python scripts/hitl_apply_reviews.py
+
+# train sklearn and/or torch
 uv run python -m dengue_ml.cnn.train --data-dir data/sample/cnn_labeled
+uv run python -m dengue_ml.cnn.train --backend torch --epochs 8 --data-dir data/sample/cnn_labeled
 
-# optional smoke: synthetic colors only (unit tests)
-uv run python -m dengue_ml.cnn.train --generate-synthetic --data-dir /tmp/cnn_synth
+# pending cycle (HTTP photoUrl; S3 when job has s3Key / S3_BUCKET set)
+uv run python -m dengue_ml.cnn --ops-log data/processed/ops_daily.jsonl
 
-# poll backend pending photos and POST results
-uv run python -m dengue_ml.cnn --dry-run-pending
-uv run python -m dengue_ml.cnn
+# daily ops (forecast MAE snapshot + optional CNN)
+uv run python scripts/ops_daily.py --skip-cnn
 ```
 
-Latest held-out metrics: [`data/sample/cnn_sklearn_v1_metrics.json`](data/sample/cnn_sklearn_v1_metrics.json).
+Metrics: [`cnn_sklearn_v1_metrics.json`](data/sample/cnn_sklearn_v1_metrics.json), [`cnn_torch_v1_metrics.json`](data/sample/cnn_torch_v1_metrics.json).
 
 ## Layout
 

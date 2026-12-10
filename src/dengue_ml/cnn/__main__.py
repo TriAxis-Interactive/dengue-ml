@@ -22,6 +22,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Only GET pending list and print JSON (no scoring/POST)",
     )
+    parser.add_argument(
+        "--ops-log",
+        type=str,
+        default=None,
+        help="Append one JSON summary line for cron/ops monitoring",
+    )
     args = parser.parse_args(argv)
 
     if args.dry_run_pending:
@@ -42,7 +48,21 @@ def main(argv: list[str] | None = None) -> int:
         page_size=args.page_size,
     )
     print(json.dumps(summary, indent=2))
-    return 0
+    if args.ops_log:
+        from pathlib import Path
+        from datetime import datetime, timezone
+
+        path = Path(args.ops_log)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        row = {
+            "ts": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "job": "cnn_pending",
+            **summary,
+        }
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
+    # Non-zero if any download/score errors (cron alerting).
+    return 1 if summary.get("errors") else 0
 
 
 if __name__ == "__main__":

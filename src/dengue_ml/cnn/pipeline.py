@@ -12,6 +12,7 @@ from dengue_ml.cnn.publish import (
     fetch_pending_photos,
     publish_cnn_results,
 )
+from dengue_ml.cnn.s3 import fetch_job_image_bytes
 
 
 def process_pending_photos(
@@ -26,7 +27,7 @@ def process_pending_photos(
     """
     Run one CNN batch cycle.
 
-    Returns summary: {pending, analyzed, accepted, count, errors}.
+    Returns summary: {pending, analyzed, accepted, count, errors, storageCounts}.
     """
     pending = fetch_pending_photos(
         base_url=base_url,
@@ -42,43 +43,50 @@ def process_pending_photos(
             "accepted": True,
             "count": 0,
             "errors": [],
+            "storageCounts": {},
         }
 
     owns_dl = download_client is None
     dl = download_client or httpx.Client(timeout=60.0)
     analyses: list[dict[str, Any]] = []
     errors: list[str] = []
+    storage_counts: dict[str, int] = {}
     try:
         for job in jobs:
             report_id = str(job.get("reportId", ""))
             photo_url = str(job.get("photoUrl", ""))
-            if not report_id or not photo_url:
+            if not report_id or not (photo_url or job.get("s3Key") or job.get("s3_key")):
                 errors.append(f"skip invalid job: {job!r}")
                 continue
             try:
-                img_resp = dl.get(photo_url)
-                if img_resp.status_code != 200:
-                    analyses.append(
-                        analyze_image_bytes(
-                            report_id,
-                            b"",
-                            model_version=model_version,
-                        )
-                    )
-                    analyses[-1]["label"] = "invalid_image"
-                    analyses[-1]["confidence"] = 1.0
-                    analyses[-1]["extras"] = {
-                        "scorer": "heuristic_v0",
-                        "downloadStatus": img_resp.status_code,
-                    }
-                    continue
-                analyses.append(
-                    analyze_image_bytes(
+                image_bytes, fetch_meta = fetch_job_image_bytes(
+                    job, http_get=dl.get
+                )
+                storage = str(fetch_meta.get("storage", "http"))
+                storage_counts[storage] = storage_counts.get(storage, 0) + 1
+                if not image_bytes:
+                    analysis = analyze_image_bytes(
                         report_id,
-                        img_resp.content,
+                        b"",
                         model_version=model_version,
                     )
+                    analysis["label"] = "invalid_image"
+                    analysis["confidence"] = 1.0
+                    analysis["extras"] = {
+                        "scorer": "download_failed",
+                        **fetch_meta,
+                    }
+                    analyses.append(analysis)
+                    continue
+                analysis = analyze_image_bytes(
+                    report_id,
+                    image_bytes,
+                    model_version=model_version,
                 )
+                extras = dict(analysis.get("extras") or {})
+                extras.update(fetch_meta)
+                analysis["extras"] = extras
+                analyses.append(analysis)
             except Exception as exc:  # noqa: BLE001 — collect and continue batch
                 errors.append(f"{report_id}: {exc}")
                 analyses.append(
@@ -105,4 +113,5 @@ def process_pending_photos(
         "count": int(result.get("count", 0)),
         "errors": errors,
         "modelVersion": model_version,
+        "storageCounts": storage_counts,
     }
