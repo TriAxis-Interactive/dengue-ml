@@ -35,7 +35,8 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Hybrid h=1 LGBM + naïve h≥2 | **Closed** — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; ADR 007 in `dengue-shared` |
 | COVID interruption (exclude / down-weight) | **Promoted exclude** (`feat/forecast-covid-interruption`) | Drop 2020–2022 from LGBM train; see ablation CSV |
 | Regime-aware wrapper (`regime_hybrid`) | **Evaluated** — does not beat hybrid overall | Normal≡hybrid; abnormal→persistence-heavy h=1 |
-| Forecast export → backend (ADR 003) | **Export on `main`**; publish on `ml/forecast-publish` | `export.py` + `publish.py` → POST `/internal/ml/forecasts` |
+| Forecast export → backend (ADR 003) | **Done on `main`** | `export.py` + `publish.py` → POST `/internal/ml/forecasts` |
+| Forecasting track (Modules 1–2 + export/publish) | **Closed** | Next ML epic: CNN (habitat photos) |
 
 ### Module 1 verdict
 
@@ -169,6 +170,7 @@ Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_compari
 - **Exclude 2020–2022** from LightGBM training (do not invent those years); small but honest MAE gain on the hybrid champion.
 - Ship **horizon-aware** forecasts: hybrid (or ML) at 1 week, naïve at 2–4 weeks; prefer prediction **intervals** over chasing tiny MAE deltas.
 - Backend ingest is live: `POST /v1/internal/ml/forecasts` (`serviceAuth`). Publish with `dengue_ml.forecasting.publish` below.
+- **Forecasting track closed** (Modules 1–2 + COVID exclude + export/publish). Do not reopen blend grids unless a model beats the hybrid bar. Next: CNN.
 
 ### How to improve prediction quality reliably (by project end)
 
@@ -212,6 +214,8 @@ uv run python -m dengue_ml.forecasting.publish --cases data/processed/weekly_cas
 # validate only
 uv run python -m dengue_ml.forecasting.publish --batch data/sample/forecast_batch_sample.json --dry-run
 ```
+
+Weekly refresh (manual ops): rebuild export → publish → confirm `GET /v1/forecasts?horizonDays=7` returns 25 districts. Backend in-memory store clears on restart — publish again after restart.
 
 ## Layout
 
