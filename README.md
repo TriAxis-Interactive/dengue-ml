@@ -35,7 +35,7 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Hybrid h=1 LGBM + naïve h≥2 | **Closed** — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; ADR 007 in `dengue-shared` |
 | COVID interruption (exclude / down-weight) | **Promoted exclude** (`feat/forecast-covid-interruption`) | Drop 2020–2022 from LGBM train; see ablation CSV |
 | Regime-aware wrapper (`regime_hybrid`) | **Evaluated** — does not beat hybrid overall | Normal≡hybrid; abnormal→persistence-heavy h=1 |
-| Forecast export → backend (ADR 003) | **In progress** (`feat/forecast-export`) | `forecasting/export.py` → ForecastBatch JSON |
+| Forecast export → backend (ADR 003) | **Export on `main`**; publish on `ml/forecast-publish` | `export.py` + `publish.py` → POST `/internal/ml/forecasts` |
 
 ### Module 1 verdict
 
@@ -168,7 +168,7 @@ Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_compari
 - Weather + LightGBM help mainly at **h=1**; full-horizon LGBM is not the production forecaster (Module 2 horizon / COL plots).
 - **Exclude 2020–2022** from LightGBM training (do not invent those years); small but honest MAE gain on the hybrid champion.
 - Ship **horizon-aware** forecasts: hybrid (or ML) at 1 week, naïve at 2–4 weeks; prefer prediction **intervals** over chasing tiny MAE deltas.
-- Next: POST the ForecastBatch to backend when `dengue-backend` accepts `/internal/ml/forecasts`.
+- Backend ingest is live: `POST /v1/internal/ml/forecasts` (`serviceAuth`). Publish with `dengue_ml.forecasting.publish` below.
 
 ### How to improve prediction quality reliably (by project end)
 
@@ -198,12 +198,27 @@ uv run python -m dengue_ml.forecasting.export --cases data/processed/weekly_case
 
 Sample payload: [`data/sample/forecast_batch_sample.json`](data/sample/forecast_batch_sample.json) (75 items = 25 districts × 3 horizons).
 
+### Publish to backend (ADR 003)
+
+Requires matching `SERVICE_TOKEN` with `dengue-backend` (see `.env.example`).
+
+```bash
+# copy .env.example → .env and set SERVICE_TOKEN
+uv run python -m dengue_ml.forecasting.publish --batch data/sample/forecast_batch_sample.json
+
+# or rebuild from processed CSVs then POST
+uv run python -m dengue_ml.forecasting.publish --cases data/processed/weekly_cases_clean.csv --weather data/processed/weekly_weather.csv
+
+# validate only
+uv run python -m dengue_ml.forecasting.publish --batch data/sample/forecast_batch_sample.json --dry-run
+```
+
 ## Layout
 
 ```text
 src/dengue_ml/          # installable package (uv / editable)
   data/                 # preprocessing, case features, NASA POWER weather
-  forecasting/          # baselines, LightGBM, rolling-origin eval
+  forecasting/          # baselines, LightGBM, export, publish, rolling-origin eval
   utils/                # mae / rmse / mase
 notebooks/              # 01_eda; 02_baselines; 03_weather_covariates
 data/reference/         # RDHS centroids for weather points
