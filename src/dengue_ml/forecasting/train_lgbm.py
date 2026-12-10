@@ -39,6 +39,10 @@ CASE_WEATHER_FEATURE_COLS: tuple[str, ...] = CASE_FEATURE_COLS + WEATHER_FEATURE
 CATEGORICAL_FEATURES: tuple[str, ...] = ("rdhs_code",)
 
 TargetMode = Literal["delta", "log_residual"]
+InterruptionMode = Literal["exclude", "down_weight"]
+
+# COVID-era reporting disruption (Talagala / Epidemiology Unit WER context).
+DEFAULT_INTERRUPTION_YEARS: tuple[int, ...] = (2020, 2021, 2022)
 
 DEFAULT_LGBM_PARAMS: dict[str, Any] = {
     "n_estimators": 500,
@@ -113,6 +117,48 @@ def _recency_weights(
     return np.exp(-np.log(2.0) * age_weeks / float(half_life_weeks))
 
 
+def _apply_interruption_handling(
+    frame: pd.DataFrame,
+    *,
+    interruption_mode: InterruptionMode | None,
+    interruption_years: tuple[int, ...],
+    interruption_weight: float,
+) -> pd.DataFrame:
+    """Drop or keep rows in known reporting-interruption years (e.g. COVID)."""
+    if interruption_mode is None:
+        return frame
+    if interruption_mode not in ("exclude", "down_weight"):
+        raise ValueError(f"Unknown interruption_mode: {interruption_mode!r}")
+    if not interruption_years:
+        return frame
+    years = pd.to_datetime(frame["start_date"]).dt.year
+    in_break = years.isin(interruption_years)
+    if interruption_mode == "exclude":
+        return frame.loc[~in_break.to_numpy()].copy()
+    if interruption_weight < 0:
+        raise ValueError("interruption_weight must be >= 0")
+    out = frame.copy()
+    out["_interruption_weight"] = np.where(in_break.to_numpy(), interruption_weight, 1.0)
+    return out
+
+
+def _combine_sample_weights(
+    dates: pd.Series,
+    *,
+    half_life_weeks: float | None,
+    interruption_weights: np.ndarray | None,
+) -> np.ndarray | None:
+    """Multiply recency and interruption sample weights when either is set."""
+    recency = _recency_weights(dates, half_life_weeks=half_life_weeks)
+    if recency is None and interruption_weights is None:
+        return None
+    if recency is None:
+        return interruption_weights
+    if interruption_weights is None:
+        return recency
+    return recency * interruption_weights
+
+
 def fit_direct_horizon_models(
     train: pd.DataFrame,
     *,
@@ -126,6 +172,9 @@ def fit_direct_horizon_models(
     target_mode: TargetMode = "delta",
     max_train_weeks: int | None = 260,
     half_life_weeks: float | None = 104.0,
+    interruption_mode: InterruptionMode | None = None,
+    interruption_years: tuple[int, ...] = DEFAULT_INTERRUPTION_YEARS,
+    interruption_weight: float = 0.3,
     **model_overrides: Any,
 ) -> dict[int, lgb.LGBMRegressor]:
     """
@@ -134,6 +183,11 @@ def fit_direct_horizon_models(
     target_mode:
       - "delta": y_{t+h} - y_t  (default; predict last + Δ)
       - "log_residual": log1p(y_{t+h}) - log1p(y_t)
+
+    interruption_mode (COVID / reporting breaks):
+      - None: ignore (legacy Module 2 behavior)
+      - "exclude": drop rows in interruption_years from training
+      - "down_weight": multiply sample weights by interruption_weight in those years
     """
     if horizon < 1:
         raise ValueError("horizon must be >= 1")
@@ -156,6 +210,12 @@ def fit_direct_horizon_models(
         frame = frame.dropna(
             subset=list(feature_cols) + list(categorical_cols) + ["y_future", "y_level"]
         )
+        frame = _apply_interruption_handling(
+            frame,
+            interruption_mode=interruption_mode,
+            interruption_years=interruption_years,
+            interruption_weight=interruption_weight,
+        )
         if len(frame) < 50:
             raise ValueError(f"Need >= 50 rows for horizon={h}, got {len(frame)}")
 
@@ -169,8 +229,15 @@ def fit_direct_horizon_models(
         x = _feature_matrix(
             frame, feature_cols=feature_cols, categorical_cols=categorical_cols
         )
-        weights = _recency_weights(
-            frame["start_date"], half_life_weeks=half_life_weeks
+        interruption_w = (
+            frame["_interruption_weight"].to_numpy(dtype=float)
+            if "_interruption_weight" in frame.columns
+            else None
+        )
+        weights = _combine_sample_weights(
+            frame["start_date"],
+            half_life_weeks=half_life_weeks,
+            interruption_weights=interruption_w,
         )
 
         n_valid = max(20, int(len(frame) * valid_fraction))

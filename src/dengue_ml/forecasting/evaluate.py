@@ -141,6 +141,8 @@ def evaluate_case_models_rolling_origin(
     - hybrid_h1_naive: LightGBM for h=1, lag-1 naïve for h>=2
     - ets: fast drift + seasonal-naïve blend
     - weather: optional weekly RDHS weather for leak-free lag covariates
+    - Pass interruption_mode / interruption_weight via lgbm_params to
+      exclude or down-weight COVID-era (2020–2022) training rows.
     """
     model_list = list(models)
     unknown = [m for m in model_list if m not in SUPPORTED_MODELS]
@@ -182,6 +184,9 @@ def evaluate_case_models_rolling_origin(
     rows: list[dict[str, object]] = []
     lgbm_overrides = dict(lgbm_params or {})
     lgbm_overrides.setdefault("feature_cols", feature_cols)
+    # Promoted on feat/forecast-covid-interruption: exclude 2020–2022 training
+    # rows (Talagala interruption strategies; beats ignore-COVID hybrid MAE).
+    lgbm_overrides.setdefault("interruption_mode", "exclude")
 
     for origin in origins:
         cutoff = pd.Timestamp(dates[origin - 1])
@@ -497,6 +502,7 @@ def point_forecasts_for_unit(
     if need_lgbm:
         lgbm_overrides = dict(lgbm_params or {})
         lgbm_overrides.setdefault("feature_cols", feature_cols)
+        lgbm_overrides.setdefault("interruption_mode", "exclude")
         models_h = fit_direct_horizon_models(
             train,
             horizon=horizon,

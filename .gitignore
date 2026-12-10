@@ -46,6 +46,8 @@ data/sample/*
 !data/sample/module2_mae_high_volume_by_horizon.png
 !data/sample/module2_point_forecasts_COL.png
 !data/sample/forecast_beat_naive_ablation.csv
+!data/sample/covid_interruption_ablation.csv
+!data/sample/covid_interruption_mae_by_horizon.csv
 models/*
 !models/.gitkeep
 

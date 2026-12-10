@@ -33,7 +33,8 @@ Per `dengue-shared` ADR 002 / ADR 006:
 | Weather ingest (NASA POWER → weekly RDHS) | **Closed** (merged `feat/forecast-weather-covariates`) | `data/weather*.py`, `data/reference/rdhs_centroids.csv` |
 | Weather lag features + re-score vs naïve | Done — full-horizon weather LGBM loses | leak-free lags in `feature_engineering.py` |
 | Hybrid h=1 LGBM + naïve h≥2 | **Closed** — **beats naïve MAE** | `hybrid_h1_naive` in `evaluate.py`; ADR 007 in `dengue-shared` |
-| Forecast export → backend (ADR 003) | **Next** | Not started |
+| COVID interruption (exclude / down-weight) | **Promoted exclude** (`feat/forecast-covid-interruption`) | Drop 2020–2022 from LGBM train; see ablation CSV |
+| Forecast export → backend (ADR 003) | **Next** (after this branch merges) | Not started |
 
 ### Module 1 verdict
 
@@ -86,15 +87,28 @@ Leak-free weather lags (`rainfall` / `temp` / `humidity` lag 0–4 + past-only 4
 
 Ablation showed full-horizon weather LightGBM still loses on MAE; the win comes from **`hybrid_h1_naive`**: weather LightGBM blended with naïve at **h=1 only** (`hybrid_h1_blend=0.7`), then lag-1 naïve for **h≥2**. Narrative notebook: [`notebooks/03_weather_covariates.ipynb`](notebooks/03_weather_covariates.ipynb).
 
-**Module 2 champion (block MAE):** `hybrid_h1_naive` ≈ **12.9415** vs naïve ≈ **12.9492**.
+**Module 2 champion (block MAE):** `hybrid_h1_naive` with **COVID years excluded from LightGBM training** ≈ **12.9378** vs naïve ≈ **12.9492** (was ≈12.9415 when ignoring the interruption).
+
+#### COVID interruption handling
+
+Inspired by Talagala (R Medicine 2025): 2020–2022 WER counts are partly reporting noise. Ablation on the hybrid path (`data/sample/covid_interruption_ablation.csv`):
+
+| Config | Hybrid MAE | vs naïve | vs ignore-COVID hybrid |
+|--------|----------:|---------:|-----------------------:|
+| **exclude 2020–2022 (promoted)** | **12.9378** | beats | better |
+| ignore interruption (Module 2 default before) | 12.9415 | beats | — |
+| down-weight ×0.3 | 12.9425 | beats | worse |
+| down-weight ×0.1 | 12.9426 | beats | worse |
+
+Do **not** invent COVID-era cases (Talagala Approach 2). Eval defaults `interruption_mode="exclude"` for LightGBM / hybrid fits.
 
 #### Overall (all RDHS)
 
 | Model | MAE | Beats naïve MAE? |
 |-------|----:|:-----------------|
-| **hybrid_h1_naive** | **12.94** | **Yes** |
+| **hybrid_h1_naive** (COVID exclude) | **12.94** | **Yes** |
 | naïve | 12.95 | — |
-| LightGBM + weather (all h) | 16.09 | No |
+| LightGBM + weather (all h) | 16.17 | No |
 | Seasonal-naïve | 35.60 | No |
 
 #### Block MAE (hybrid wins)
@@ -105,10 +119,10 @@ Ablation showed full-horizon weather LightGBM still loses on MAE; the win comes 
 
 | h | naïve | hybrid_h1_naive | LightGBM + weather | Seasonal-naïve |
 |--:|------:|----------------:|-------------------:|---------------:|
-| 1 | 11.08 | **11.05** | 11.08 | 32.32 |
-| 2 | 13.32 | 13.32 | 15.63 | 35.83 |
-| 3 | 14.67 | 14.67 | 17.29 | 35.77 |
-| 4 | 12.73 | 12.73 | 20.37 | 38.49 |
+| 1 | 11.08 | **11.04** | 11.05 | 32.32 |
+| 2 | 13.32 | 13.32 | 15.77 | 35.83 |
+| 3 | 14.67 | 14.67 | 17.35 | 35.77 |
+| 4 | 12.73 | 12.73 | 20.51 | 38.49 |
 
 ![Module 2 MAE by horizon](data/sample/module2_mae_by_horizon.png)
 
@@ -118,9 +132,9 @@ Hybrid matches naïve for h≥2 by construction; the MAE edge is entirely from *
 
 | Model | MAE | Beats naïve MAE? |
 |-------|----:|:-----------------|
-| **hybrid_h1_naive** | **26.46** | **Yes** |
+| **hybrid_h1_naive** (COVID exclude) | **26.45** | **Yes** |
 | naïve | 26.47 | — |
-| LightGBM + weather (all h) | 35.24 | No |
+| LightGBM + weather (all h) | 35.28 | No |
 | Seasonal-naïve | 80.18 | No |
 
 ![Module 2 high-volume MAE by horizon](data/sample/module2_mae_high_volume_by_horizon.png)
@@ -131,12 +145,13 @@ Hybrid matches naïve for h≥2 by construction; the MAE edge is entirely from *
 
 Tables: [`weather_vs_naive_comparison.csv`](data/sample/weather_vs_naive_comparison.csv), [`weather_vs_naive_high_volume.csv`](data/sample/weather_vs_naive_high_volume.csv), ablation [`forecast_beat_naive_ablation.csv`](data/sample/forecast_beat_naive_ablation.csv).
 
-#### Conclusions (Module 1–2)
+#### Conclusions (Module 1–2 + COVID)
 
 - Weekly dengue incidence is largely **persistence**; naïve remains the honest multi-step baseline (Module 1 plots above).
 - Weather + LightGBM help mainly at **h=1**; full-horizon LGBM is not the production forecaster (Module 2 horizon / COL plots).
-- Ship **horizon-aware** forecasts: hybrid (or ML) at 1 week, naïve (or strong shrink-to-naïve) at 2–4 weeks; prefer prediction **intervals** over chasing tiny MAE deltas.
-- Park further MAE hunting until new signal (e.g. spatial/neighbor lags) or intervals; next repo work is **export to backend** (ADR 003), not another TS model grid.
+- **Exclude 2020–2022** from LightGBM training (do not invent those years); small but honest MAE gain on the hybrid champion.
+- Ship **horizon-aware** forecasts: hybrid (or ML) at 1 week, naïve at 2–4 weeks; prefer prediction **intervals** over chasing tiny MAE deltas.
+- Next after this branch merges: **export to backend** (ADR 003).
 
 ## Layout
 
