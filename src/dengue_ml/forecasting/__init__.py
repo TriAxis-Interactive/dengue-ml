@@ -52,6 +52,19 @@ from .train_lgbm import (
     predict_direct_horizon_cases,
     predict_lgbm_cases,
 )
+from .walk_forward import (
+    default_cases_only_predictors,
+    predict_naive_direct,
+    run_cases_only_walk_forward,
+)
+from .zoo import (
+    cases_only_zoo_predictors,
+    make_catboost_predictor,
+    make_lightgbm_predictor,
+    make_naive_predictor,
+    make_ridge_predictor,
+    make_xgboost_predictor,
+)
 
 __all__ = [
     "CASE_FEATURE_COLS",
@@ -69,14 +82,23 @@ __all__ = [
     "DEFAULT_MODEL_VERSION",
     "build_forecast_batch_from_processed",
     "build_hybrid_point_forecasts",
+    "cases_only_zoo_predictors",
+    "default_cases_only_predictors",
     "detect_unit_regime",
     "evaluate_baselines_rolling_origin",
     "evaluate_case_models_rolling_origin",
     "PublishError",
     "load_forecast_batch",
+    "make_catboost_predictor",
+    "make_lightgbm_predictor",
+    "make_naive_predictor",
+    "make_ridge_predictor",
+    "make_xgboost_predictor",
     "points_to_forecast_batch",
+    "predict_naive_direct",
     "publish_forecast_batch",
     "resolve_publish_config",
+    "run_cases_only_walk_forward",
     "validate_forecast_batch",
     "write_forecast_batch",
     "fit_direct_horizon_models",
