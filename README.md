@@ -27,7 +27,7 @@ Results are published to **`dengue-backend`** only. Web and mobile apps never ca
 | **Torch MobileNetV3** | **83%** |
 | Sklearn RGB-histogram | 58% |
 
-Decision records live in [`dengue-shared`](https://github.com/TriAxis-Interactive/dengue-shared) (ADR 002–007). Contract pin: OpenAPI **`v0.1.1`**.
+Decision records live in [`dengue-shared`](https://github.com/TriAxis-Interactive/dengue-shared) (ADR 002–007). Contract pin: OpenAPI **`v0.1.2`**.
 
 ---
 
@@ -446,7 +446,7 @@ models/           # allowlisted production CNN weights + MANIFEST.json
 
 ## Pinned contract
 
-**`dengue-shared` tag [`v0.1.1`](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/tree/v0.1.1)** — use for `ForecastBatch`, `CnnLabel`, and RDHS constants ([ADR 012](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/blob/v0.1.1/docs/decisions/012-openapi-v0.1.1-hitl-media.md)).
+**`dengue-shared` tag [`v0.1.2`](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/tree/v0.1.2)** — use for `ForecastBatch`, `CnnLabel`, RDHS constants, and login shapes ([ADR 013](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/blob/v0.1.2/docs/decisions/013-openapi-v0.1.2-login.md)).
 
 ## Python environment
 
