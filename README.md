@@ -27,7 +27,7 @@ Results are published to **`dengue-backend`** only. Web and mobile apps never ca
 | **Torch MobileNetV3** | **83%** |
 | Sklearn RGB-histogram | 58% |
 
-Decision records live in [`dengue-shared`](https://github.com/TriAxis-Interactive/dengue-shared) (ADR 002–011). Contract pin: OpenAPI **`v0.1.0`**.
+Decision records live in [`dengue-shared`](https://github.com/TriAxis-Interactive/dengue-shared) (ADR 002–011). Contract pin: OpenAPI **`v0.1.3`**.
 
 ---
 
@@ -126,6 +126,10 @@ Published Module 2 rule: beat **naïve MAE** under this protocol. That justified
 
 Code: `dengue_ml.forecasting.walk_forward.run_cases_only_walk_forward`, zoo helpers in `dengue_ml.forecasting.zoo`.
 
+**Rehearsal only:** The runner checks the initial training cutoff, but the fitted models
+currently retrain on previously revealed weeks. Do not use these scores for ADR 009
+model selection until training stays fixed at the cutoff for every forecast origin.
+
 Reproducible notebooks:
 
 - [`notebooks/02_baselines.ipynb`](notebooks/02_baselines.ipynb) — case-only forecast baselines  
@@ -196,10 +200,10 @@ flowchart TB
 **Architectural decisions (forecast)**
 
 1. **Baseline-first** — case-only baselines before weather (ADR 002).  
-2. **Dual validation** — keep Module 1/2 rolling-origin narrative; **next research** uses walk-forward holdout (ADR 009).  
-3. **Cases-only zoo first** — lags + naïve/Ridge/LGBM/XGB/CatBoost under walk-forward; **no weather** in this phase (ADR 010). Weather ablation comes later.  
-4. **Horizon-aware product** — ML-assisted at 1 week; naïve at 2–4 weeks for the **shipped** hybrid (ADR 007). Export does not auto-switch when cases-only beats naïve.  
-5. **Supervised refresh, not RL** — retrain/fine-tune on new official series; register a new `modelVersion` (ADR 004).  
+2. **Dual validation** — keep Module 1/2 rolling-origin narrative; **next research** uses walk-forward holdout (ADR 009).
+3. **Cases-only zoo first** — lags + naïve/Ridge/LGBM/XGB/CatBoost under walk-forward; **no weather** in this phase (ADR 010). Weather ablation comes later.
+4. **Horizon-aware product** — ML-assisted at 1 week; naïve at 2–4 weeks for the **shipped** hybrid (ADR 007). Export does not auto-switch when cases-only beats naïve.
+5. **Supervised refresh, not RL** — retrain/fine-tune on new official series; register a new `modelVersion` (ADR 004).
 6. **Results-only handoff** — `ForecastBatch` via `POST /internal/ml/forecasts` (ADR 003); weekly actuals via `ActualsSource` CSV drop (ADR 011).
 
 ### Breeding-site CNN
@@ -463,7 +467,7 @@ models/           # allowlisted production CNN weights + MANIFEST.json
 
 ## Pinned contract
 
-**`dengue-shared` tag [`v0.1.0`](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/tree/v0.1.0)** — use for `ForecastBatch`, `CnnLabel`, and RDHS constants ([ADR 008](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/blob/v0.1.0/docs/decisions/008-lock-openapi-v0.1.0-web-aligns.md)).
+**`dengue-shared` tag [`v0.1.3`](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/tree/v0.1.3)** — use for `ForecastBatch`, `CnnLabel`, RDHS constants, login shapes, and additive alert triage fields ([ADR 014](https://github.com/TriAxis-Interactive/dengue-aware-Sri-Lanka/blob/v0.1.3/docs/decisions/014-openapi-v0.1.3-triage.md)).
 
 ## Python environment
 
