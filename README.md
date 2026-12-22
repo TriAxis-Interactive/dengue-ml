@@ -27,7 +27,7 @@ Results are published to **`dengue-backend`** only. Web and mobile apps never ca
 | **Torch MobileNetV3** | **83%** |
 | Sklearn RGB-histogram | 58% |
 
-Decision records live in [`dengue-shared`](https://github.com/TriAxis-Interactive/dengue-shared) (ADR 002–007). Contract pin: OpenAPI **`v0.1.3`**.
+Decision records live in [`dengue-shared`](https://github.com/TriAxis-Interactive/dengue-shared) (ADR 002–011). Contract pin: OpenAPI **`v0.1.3`**.
 
 ---
 
@@ -98,7 +98,9 @@ Rationale and tradeoffs for this design: [§4 Why we chose these models](#4-why-
 
 ## 2. How we evaluate forecasts
 
-Every candidate is judged with the **same rolling-origin protocol** so comparisons stay fair:
+Two protocols (ADR 009 / 010). **Weather is out of the new walk-forward zoo** for now; production export stays `hybrid_h1_naive`.
+
+### Baseline protocol (Modules 1–2) — rolling-origin
 
 | Setting | Value |
 |---------|------:|
@@ -108,7 +110,25 @@ Every candidate is judged with the **same rolling-origin protocol** so compariso
 | Primary score | **MAE** (lower is better) |
 | Also reported | RMSE, MASE |
 
-**Rule to promote a model:** it must **beat naïve MAE** on this protocol (overall and, ideally, on high-volume districts). Tiny wins without beating naïve are not shipped.
+Published Module 2 rule: beat **naïve MAE** under this protocol. That justified shipping **`hybrid_h1_naive`**.
+
+### Promotion protocol (next) — walk-forward, cases-only
+
+| Setting | Value |
+|---------|-------|
+| Train cut | ≤ **2026 week 37** (`load_train_cases_panel`) |
+| Holdout | **2026w38–51** (CSV via `ActualsSource` / default path) |
+| Loop | Predict direct **h=1…4** → reveal actual **t+1** → score → advance |
+| Features | **Cases-only** lags/calendar (no weather join) |
+| Metrics | **MAE, MSE, RMSE, RMSLE, R²** (separate; ADR 010) |
+| Research bar | Beat **cases-only naïve MAE** |
+| Export bar | Stays **`hybrid_h1_naive`** until a later weather ablation (or explicit ship decision) |
+
+Code: `dengue_ml.forecasting.walk_forward.run_cases_only_walk_forward`, zoo helpers in `dengue_ml.forecasting.zoo`.
+
+**Rehearsal only:** The runner checks the initial training cutoff, but the fitted models
+currently retrain on previously revealed weeks. Do not use these scores for ADR 009
+model selection until training stays fixed at the cutoff for every forecast origin.
 
 Reproducible notebooks:
 
@@ -134,7 +154,7 @@ Reproducible notebooks:
 
 ## 4. Why we chose these models (tradeoffs & architecture)
 
-Choices follow measured MAE under a fixed protocol—not preference for complex models. Architectural rules live in `dengue-shared` ADR 002–007.
+Choices follow measured MAE under fixed protocols—not preference for complex models. Architectural rules live in `dengue-shared` ADR 002–011.
 
 ### Weekly incidence forecast
 
@@ -180,10 +200,11 @@ flowchart TB
 **Architectural decisions (forecast)**
 
 1. **Baseline-first** — case-only baselines before weather (ADR 002).  
-2. **Same validation forever** — `min_train=104`, `horizon=4`, `step=13`; no special-case metrics to crown a model.  
-3. **Horizon-aware product** — ML-assisted at 1 week; naïve at 2–4 weeks (ADR 007).  
-4. **Supervised refresh, not RL** — retrain/fine-tune on new official series; register a new `modelVersion` (ADR 004).  
-5. **Results-only handoff** — `ForecastBatch` via `POST /internal/ml/forecasts` (ADR 003).
+2. **Dual validation** — keep Module 1/2 rolling-origin narrative; **next research** uses walk-forward holdout (ADR 009).
+3. **Cases-only zoo first** — lags + naïve/Ridge/LGBM/XGB/CatBoost under walk-forward; **no weather** in this phase (ADR 010). Weather ablation comes later.
+4. **Horizon-aware product** — ML-assisted at 1 week; naïve at 2–4 weeks for the **shipped** hybrid (ADR 007). Export does not auto-switch when cases-only beats naïve.
+5. **Supervised refresh, not RL** — retrain/fine-tune on new official series; register a new `modelVersion` (ADR 004).
+6. **Results-only handoff** — `ForecastBatch` via `POST /internal/ml/forecasts` (ADR 003); weekly actuals via `ActualsSource` CSV drop (ADR 011).
 
 ### Breeding-site CNN
 
