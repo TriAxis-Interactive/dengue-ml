@@ -116,19 +116,17 @@ Published Module 2 rule: beat **naïve MAE** under this protocol. That justified
 
 | Setting | Value |
 |---------|-------|
-| Train cut | ≤ **2026 week 37** (`load_train_cases_panel`) |
-| Holdout | **2026w38–51** (CSV via `ActualsSource` / default path) |
-| Loop | Predict direct **h=1…4** → reveal actual **t+1** → score → advance |
-| Features | **Cases-only** lags/calendar (no weather join) |
-| Metrics | **MAE, MSE, RMSE, RMSLE, R²** (separate; ADR 010) |
-| Research bar | Beat **cases-only naïve MAE** |
-| Export bar | Stays **`hybrid_h1_naive`** until a later weather ablation (or explicit ship decision) |
+| Train cut | ≤ **2026 week 37** inclusive |
+| Holdout | **2026 W38–50** inclusive (13 weeks × 26 RDHS) |
+| Loop | Predict direct **h=1…4** → reveal actual **t+1** → score → advance. Models stay frozen. |
+| Features | **Cases-only** first. Weather ablation only if a cases-only candidate beats naïve. |
+| Metrics | Next-week **MAE** is primary. Report coverage; do not declare a winner on incomplete NDCU data. |
+| Labels | Train on the local 2006–W37 panel. Score and weekly-feed **NDCU suspected cases** from dengue.health.gov.lk. The two series are not interchangeable, so MAE includes the series break. |
+| Export bar | Stays **`hybrid_h1_naive`** until explicit promotion |
 
-Code: `dengue_ml.forecasting.walk_forward.run_cases_only_walk_forward`, zoo helpers in `dengue_ml.forecasting.zoo`.
+Code: `python -m dengue_ml.forecasting.benchmark`, `run_cases_only_walk_forward`, zoo helpers in `dengue_ml.forecasting.zoo`.
 
-**Rehearsal only:** The runner checks the initial training cutoff, but the fitted models
-currently retrain on previously revealed weeks. Do not use these scores for ADR 009
-model selection until training stays fixed at the cutoff for every forecast origin.
+Deadline replay uses the **Sunday 23:00 Asia/Colombo** issue time. If reports are late, the next calendar week is predicted directly with an extra lead; late forecasts are not relabelled as live.
 
 Reproducible notebooks:
 
@@ -201,7 +199,7 @@ flowchart TB
 
 1. **Baseline-first** — case-only baselines before weather (ADR 002).  
 2. **Dual validation** — keep Module 1/2 rolling-origin narrative; **next research** uses walk-forward holdout (ADR 009).
-3. **Cases-only zoo first** — lags + naïve/Ridge/LGBM/XGB/CatBoost under walk-forward; **no weather** in this phase (ADR 010). Weather ablation comes later.
+3. **Cases-only zoo first** — lags + naïve/Ridge/LGBM/XGB/CatBoost/N-HiTS/DLinear under a frozen W37 walk-forward; weather ablation only if a cases-only candidate beats naïve (ADR 010).
 4. **Horizon-aware product** — ML-assisted at 1 week; naïve at 2–4 weeks for the **shipped** hybrid (ADR 007). Export does not auto-switch when cases-only beats naïve.
 5. **Supervised refresh, not RL** — retrain/fine-tune on new official series; register a new `modelVersion` (ADR 004).
 6. **Results-only handoff** — `ForecastBatch` via `POST /internal/ml/forecasts` (ADR 003); weekly actuals via `ActualsSource` CSV drop (ADR 011).
@@ -357,6 +355,35 @@ uv run python -m dengue_ml.forecasting.publish \
 
 Sample payload: [`data/sample/forecast_batch_sample.json`](data/sample/forecast_batch_sample.json) (25 districts × 3 horizons).
 
+### Weekly NDCU ingest, issuance and scoring
+
+Training history stays on the local panel through 2026 W37. Validation and production weekly actuals come only from [NDCU Weekly Dengue Updates](https://www.dengue.health.gov.lk/weekly-report/). Poll them independently of the Sunday issue. Discover PDF links from the index; filenames are not stable. If a week is unavailable, keep it pending. Do not fill it from the local training series.
+
+NDCU pages do not publish a release timestamp. Deadline replay therefore assumes Monday 00:00 Asia/Colombo after week close and labels that availability as simulated. Live scoring uses the first successful retrieval time.
+
+```bash
+uv run python -m dengue_ml.data.wer history
+uv run python -m dengue_ml.data.ndcu poll
+uv run python -m dengue_ml.data.ndcu snapshot
+uv run python -m dengue_ml.forecasting.benchmark
+uv run python -m dengue_ml.forecasting.benchmark --deadline
+```
+
+Production stays on a registered frozen model. Train and bootstrap are explicit. Issuance is allowed only on **Sunday 23:00–23:59 Asia/Colombo**. Default issue is a rehearsal; `--publish` is required to POST, and live scheduling is off until an operator enables it.
+
+```bash
+uv run python -m dengue_ml.forecasting.weekly train --version hybrid-w37 --kind hybrid_h1_naive
+uv run python -m dengue_ml.forecasting.weekly bootstrap --version hybrid-w37
+uv run python -m dengue_ml.forecasting.weekly weather
+uv run python -m dengue_ml.forecasting.weekly issue
+uv run python -m dengue_ml.forecasting.weekly score
+uv run python -m dengue_ml.forecasting.weekly status
+```
+
+Shadow a candidate with `issue --shadow VERSION`, compare, then `promote` or `rollback`. Do not promote from an incomplete NDCU window. Candidate training remains on the local panel through W37.
+
+Scheduler examples: `scripts/cron_ops_daily.example.sh` / `.ps1` (`ndcu-poll`, `forecast-rehearsal`). Host cron must not pass `--publish` until promotion is explicitly authorised.
+
 ---
 
 ## 7. CNN habitat scoring — what the model does
@@ -443,7 +470,8 @@ Host schedule examples: `scripts/cron_ops_daily.example.sh` / `.ps1`. CI templat
 | CNN pending → score → results | Done |
 | Torch + sklearn artifacts | Shipped under `models/` |
 | Ops env check + cron examples | Done |
-| Weekly internet scrape of new cases | **Not automated yet** (publish uses processed CSVs) |
+| Weekly NDCU ingest / frozen issuance / ledger scoring | Implemented on `feat/forecast-weekly-feedback`; validation and production labels come from dengue.health.gov.lk |
+| Live weekly schedule and model promotion | Off until explicitly enabled |
 
 ---
 
