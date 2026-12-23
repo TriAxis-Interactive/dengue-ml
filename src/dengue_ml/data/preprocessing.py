@@ -45,6 +45,59 @@ RDHS_CODE_MAP: dict[str, str] = {
 }
 
 RAW_COLUMNS = ["year", "week", "start.date", "end.date", "district", "cases"]
+CASE_COLUMNS = ["year", "week", "start_date", "end_date", "district", "rdhs_code", "cases"]
+
+
+def validate_cases(frame: pd.DataFrame) -> pd.DataFrame:
+    """Validate before casting; never resolve a conflicting count by input order."""
+    out = frame[CASE_COLUMNS].copy()
+    for col in ("year", "week", "cases"):
+        nums = pd.to_numeric(out[col], errors="raise")
+        if (nums.isna() | (nums < 0) | (nums % 1 != 0) | (nums > 2**31 - 1)).any():
+            raise ValueError(f"{col} must contain non-negative integers")
+        out[col] = nums.astype("int64")
+    if not out.week.between(1, 53).all():
+        raise ValueError("week must be in 1..53")
+    for col in ("start_date", "end_date"):
+        out[col] = pd.to_datetime(out[col], errors="raise")
+        if out[col].isna().any() or out[col].ne(out[col].dt.normalize()).any():
+            raise ValueError(f"invalid {col}")
+    if out.rdhs_code.isna().any() or not out.district.map(RDHS_CODE_MAP).eq(out.rdhs_code).all():
+        raise ValueError("invalid RDHS mapping")
+    out = out.drop_duplicates()
+    if out.duplicated(["year", "week", "rdhs_code"]).any():
+        raise ValueError("conflicting district-week rows")
+    calendar = out[["year", "week", "start_date", "end_date"]].drop_duplicates()
+    if calendar.duplicated(["year", "week"]).any() or calendar.start_date.duplicated().any():
+        raise ValueError("conflicting calendar dates")
+    return out.reset_index(drop=True)
+
+
+def audit_history(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Retain observed values only. Historical Saturday weeks are not ISO weeks."""
+    if "source" in frame and not frame.source.eq("wer").all():
+        raise ValueError("not WER history")
+    df = validate_cases(frame)
+    iso = df.start_date.dt.isocalendar()
+    monday = df.year.ge(2026)
+    invalid = (df.end_date - df.start_date).dt.days.ne(6) | (
+        monday & (iso.day.ne(1) | iso.year.ne(df.year) | iso.week.ne(df.week))
+    )
+    issues = df[invalid].assign(reason="invalid_calendar")
+    clean = df[~invalid & ((df.year < 2026) | ((df.year == 2026) & (df.week <= 37)))]
+    clean = clean.sort_values(["rdhs_code", "start_date"]).reset_index(drop=True)
+    gaps = []
+    calendar = clean.drop_duplicates(["year", "week"]).sort_values("start_date")
+    for year, group in calendar.groupby("year"):
+        weeks = range(int(group.week.min()), int(group.week.max()) + 1)
+        expected = pd.MultiIndex.from_product([[year], weeks, RDHS_CODE_MAP.values()],
+                                               names=["year", "week", "rdhs_code"])
+        observed = clean[clean.year == year].set_index(expected.names).index
+        gaps.append(expected.difference(observed).to_frame(index=False).assign(reason="missing"))
+    # Do not change week labels to bridge calendar regime changes.
+    breaks = calendar.start_date.diff().dt.days.fillna(7).ne(7)
+    transitions = calendar.loc[breaks, ["year", "week", "start_date"]].assign(reason="date_gap")
+    return clean, pd.concat([issues, *gaps, transitions], ignore_index=True)
 
 
 def load_raw_weekly_cases(path: str | Path) -> pd.DataFrame:
@@ -67,7 +120,7 @@ def clean_weekly_cases(df: pd.DataFrame) -> pd.DataFrame:
     - standardized unit names + rdhs_code (includes Kalmunai)
     - typed dates / ints
     - sorted by name and start_date
-    - duplicate district-year-week rows dropped (keep first)
+    - collapse exact repetitions only
     """
     out = df.loc[:, RAW_COLUMNS].copy()
     out = out.rename(
@@ -89,37 +142,10 @@ def clean_weekly_cases(df: pd.DataFrame) -> pd.DataFrame:
 
     out["rdhs_code"] = out["district"].map(RDHS_CODE_MAP)
 
-    out["year"] = out["year"].astype("int64")
-    out["week"] = out["week"].astype("int64")
-    out["cases"] = out["cases"].astype("int64")
-    out["start_date"] = pd.to_datetime(out["start_date"])
-    out["end_date"] = pd.to_datetime(out["end_date"])
-
-    if out["cases"].isna().any() or (out["cases"] < 0).any():
-        raise ValueError("cases must be non-null and non-negative")
-
-    if out["rdhs_code"].isna().any():
-        missing_codes = sorted(out.loc[out["rdhs_code"].isna(), "district"].unique())
-        raise ValueError(f"Missing rdhs_code for: {missing_codes}")
-
-    dup_mask = out.duplicated(subset=["district", "year", "week"], keep="first")
-    out = out.loc[~dup_mask].copy()
-
-    out = out.sort_values(
+    return validate_cases(out).sort_values(
         ["district", "start_date", "year", "week"],
         kind="mergesort",
     ).reset_index(drop=True)
-
-    column_order = [
-        "year",
-        "week",
-        "start_date",
-        "end_date",
-        "district",
-        "rdhs_code",
-        "cases",
-    ]
-    return out.loc[:, column_order]
 
 
 def save_processed_weekly_cases(
