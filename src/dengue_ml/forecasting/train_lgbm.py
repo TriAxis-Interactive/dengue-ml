@@ -96,10 +96,7 @@ def _truncate_recent_weeks(
         return train
     if max_train_weeks < 1:
         raise ValueError("max_train_weeks must be >= 1 when set")
-    dates = pd.Index(sorted(train["start_date"].dropna().unique()))
-    if len(dates) <= max_train_weeks:
-        return train
-    keep_from = dates[-max_train_weeks]
+    keep_from = train["start_date"].max() - pd.Timedelta(weeks=max_train_weeks - 1)
     return train.loc[train["start_date"] >= keep_from].copy()
 
 
@@ -161,6 +158,33 @@ def _combine_sample_weights(
     return recency * interruption_weights
 
 
+def direct_frame(
+    frame: pd.DataFrame, h: int, group_col: str = "rdhs_code", value_col: str = "cases"
+) -> pd.DataFrame:
+    """Join on exact covered date: a missing week is never the following week's label."""
+    targets = frame[[group_col, "start_date", value_col]].rename(
+        columns={"start_date": "target_date", value_col: "y_future"}
+    )
+    return frame.assign(target_date=frame.start_date + pd.Timedelta(weeks=h)).merge(
+        targets, on=[group_col, "target_date"], how="left", validate="one_to_one"
+    )
+
+
+def calendar_split(
+    frame: pd.DataFrame, valid_fraction: float = 0.1
+) -> tuple[np.ndarray, np.ndarray]:
+    """Hold out complete origin weeks and purge training labels touching that fold."""
+    if not 0 < valid_fraction < 1:
+        raise ValueError("valid_fraction must be between zero and one")
+    dates = sorted(frame.start_date.unique())
+    boundary = dates[-max(1, int(np.ceil(len(dates) * valid_fraction)))]
+    fit = (frame.target_date < boundary).to_numpy()
+    valid = (frame.start_date >= boundary).to_numpy()
+    if not fit.any() or not valid.any():
+        raise ValueError("Not enough calendar weeks for a purged validation fold")
+    return fit, valid
+
+
 def fit_direct_horizon_models(
     train: pd.DataFrame,
     *,
@@ -197,17 +221,17 @@ def fit_direct_horizon_models(
         raise ValueError(f"Unknown target_mode: {target_mode!r}")
 
     base = _truncate_recent_weeks(train, max_train_weeks=max_train_weeks)
-    # Reset index after sort so groupby.shift assigns by position, not stale labels.
     base = (
-        base.sort_values([group_col, "start_date"], kind="mergesort")
+        base.sort_values(["start_date", group_col], kind="mergesort")
         .reset_index(drop=True)
         .copy()
     )
     models: dict[int, lgb.LGBMRegressor] = {}
 
     for h in range(1, horizon + 1):
-        frame = base.copy()
-        frame["y_future"] = frame.groupby(group_col, sort=False)[value_col].shift(-h)
+        frame = direct_frame(base, h, group_col, value_col)
+        if interruption_mode == "exclude":
+            frame = frame.loc[~frame.target_date.dt.year.isin(interruption_years)].copy()
         frame["y_level"] = frame[value_col]
         frame = frame.dropna(
             subset=list(feature_cols) + list(categorical_cols) + ["y_future", "y_level"]
@@ -242,11 +266,11 @@ def fit_direct_horizon_models(
             interruption_weights=interruption_w,
         )
 
-        n_valid = max(20, int(len(frame) * valid_fraction))
-        x_fit, y_fit = x.iloc[:-n_valid], target.iloc[:-n_valid]
-        x_val, y_val = x.iloc[-n_valid:], target.iloc[-n_valid:]
-        w_fit = None if weights is None else weights[:-n_valid]
-        w_val = None if weights is None else weights[-n_valid:]
+        fit, valid = calendar_split(frame, valid_fraction)
+        x_fit, y_fit = x.loc[fit], target.loc[fit]
+        x_val, y_val = x.loc[valid], target.loc[valid]
+        w_fit = None if weights is None else weights[fit]
+        w_val = None if weights is None else weights[valid]
 
         model = make_lgbm_regressor(**model_overrides)
         callbacks = [
@@ -262,6 +286,11 @@ def fit_direct_horizon_models(
             fit_kwargs["sample_weight"] = w_fit
             fit_kwargs["eval_sample_weight"] = [w_val]
         model.fit(x_fit, y_fit, **fit_kwargs)
+        # The stopping iteration is selected entirely before the declared cutoff.
+        # Reclaim the validation and purged rows once, never during inference.
+        rounds = model.best_iteration_
+        model = make_lgbm_regressor(**{**model_overrides, "n_estimators": rounds})
+        model.fit(x, target, sample_weight=weights)
         # Stash mode for predictors that receive the model dict alone.
         model._dengue_target_mode = target_mode  # type: ignore[attr-defined]
         models[h] = model
