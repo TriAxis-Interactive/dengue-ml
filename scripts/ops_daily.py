@@ -14,36 +14,15 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def forecast_mae_snapshot(
-    comparison_csv: Path = Path("data/sample/baseline_vs_naive_comparison.csv"),
-) -> dict:
-    """Read tracked Module-1 comparison table for ops dashboards."""
-    if not comparison_csv.is_file():
-        return {"ok": False, "error": f"missing {comparison_csv}"}
-    import pandas as pd
+def forecast_mae_snapshot(db: Path = Path("data/processed/forecast.sqlite3")) -> dict:
+    """Only acknowledged live predictions count. Never substitute sample metrics."""
+    if not db.is_file():
+        return {"ok": False, "error": "no weekly forecast ledger"}
+    from dengue_ml.forecasting.ledger import Ledger
 
-    df = pd.read_csv(comparison_csv)
-    cols = {c.lower(): c for c in df.columns}
-    model_col = cols.get("model") or cols.get("name") or list(df.columns)[0]
-    mae_col = cols.get("mae") or cols.get("block_mae") or list(df.columns)[1]
-    rows = [
-        {"model": str(r[model_col]), "mae": float(r[mae_col])}
-        for _, r in df.iterrows()
-    ]
-    naive = next(
-        (
-            r
-            for r in rows
-            if "naïve" in r["model"].lower() or "naive" in r["model"].lower()
-        ),
-        None,
-    )
-    return {
-        "ok": True,
-        "source": str(comparison_csv).replace("\\", "/"),
-        "rows": rows,
-        "naiveMae": None if naive is None else naive["mae"],
-    }
+    with Ledger(db) as log:
+        summary = log.summary()
+    return {"ok": bool(summary["accepted"]), "source": str(db), **summary}
 
 
 def _count_trainable(root: Path) -> int:
@@ -104,6 +83,7 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("data/processed/ops_daily.jsonl"),
     )
     parser.add_argument("--base-url", default=None)
+    parser.add_argument("--forecast-db", type=Path, default=Path("data/processed/forecast.sqlite3"))
     parser.add_argument("--service-token", default=None)
     parser.add_argument("--epochs", type=int, default=6)
     args = parser.parse_args(argv)
@@ -125,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
             exit_code = 1
 
     if not args.skip_forecast_mae:
-        payload["forecastMae"] = forecast_mae_snapshot()
+        payload["forecastMae"] = forecast_mae_snapshot(args.forecast_db)
 
     if args.hitl_pull:
         try:
