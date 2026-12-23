@@ -18,7 +18,6 @@ import pdfplumber
 
 from dengue_ml.data.actuals_source import (
     DEFAULT_TRAIN_CASES_PATH,
-    VALIDATION_WEEKS,
     WER_URL,
     WerArchive,
     verified_week,
@@ -33,6 +32,8 @@ from dengue_ml.data.preprocessing import (
 
 INDEX = "https://www.epid.gov.lk/weekly-epidemiological-report"
 NDCU_PATH = Path("data/raw/actuals/srilanka_weekly_data_W38-W49_2026.xlsx")
+# The local workbook covers W38-W49 only; official validation is VALIDATION_WEEKS.
+WORKBOOK_WEEKS = range(38, 50)
 OUTPUT = Path("data/processed")
 
 
@@ -166,8 +167,9 @@ def crosscheck(path: Path, wer: pd.DataFrame) -> pd.DataFrame:
     """A diagnostic only: never expose a canonical 'cases' column."""
     raw = load_raw_weekly_cases(path)
     ndcu = clean_weekly_cases(raw)
-    if len(raw) != 312 or len(ndcu) != 312 or set(ndcu.week) != set(VALIDATION_WEEKS):
-        raise ValueError("expected all 312 NDCU observations")
+    expected = len(WORKBOOK_WEEKS) * 26
+    if len(raw) != expected or len(ndcu) != expected or set(ndcu.week) != set(WORKBOOK_WEEKS):
+        raise ValueError("expected all 312 NDCU workbook observations")
     for _, group in ndcu.groupby("week"):
         verified_week(group, int(group.cases.sum()))
     if not ndcu.year.eq(2026).all() or not wer.source.eq("wer").all():

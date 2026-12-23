@@ -17,6 +17,7 @@ import pandas as pd
 import pdfplumber
 
 from dengue_ml.data.actuals_source import (
+    VALIDATION_WEEKS,
     _digest,
     _timestamp,
     _write_once,
@@ -32,7 +33,6 @@ NDCU_URL = re.compile(
     r"https://(?:www\.)?dengue\.health\.gov\.lk/wp-content/uploads/\d{4}/\d{2}/"
     r"[Ww]eekly-[Dd]engue-[Uu]pdate-[^/?#]+\.pdf"
 )
-VALIDATION_WEEKS = range(38, 51)
 FIRST_LABEL_WEEK = 38
 COLOMBO = timezone(timedelta(hours=5, minutes=30))
 OUTPUT = Path("data/processed")

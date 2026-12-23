@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 from dengue_ml.data.feature_engineering import load_processed_weekly_cases, load_processed_weekly_weather
-from dengue_ml.data.ndcu import VALIDATION_WEEKS
+from dengue_ml.data.actuals_source import VALIDATION_WEEKS
 from dengue_ml.data.preprocessing import RDHS_CODE_MAP
 from .walk_forward import run_cases_only_walk_forward
 from .zoo import CASES_MODELS, HYBRID, Recipe, cases_only_zoo_predictors

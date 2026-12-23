@@ -30,7 +30,7 @@ TRAIN_CUT_WEEK = 37
 # repo convention until amended).
 DEFAULT_TRAIN_CASES_PATH = Path("data/processed/weekly_cases_clean.csv")
 DEFAULT_HOLDOUT_CASES_PATH = Path(
-    "data/processed/weekly_cases_holdout_2026w38_49.csv"
+    "data/processed/weekly_cases_holdout_2026w38_50.csv"
 )
 DEFAULT_ACTUALS_DROP_PATH = Path("data/raw/actuals/weekly_cases_drop.csv")
 
@@ -279,7 +279,8 @@ WER_URL = re.compile(
     r"https://(?:www\.)?epid\.gov\.lk/(?:epid/public/)?storage/post/pdfs/en_[^/?#]+\.pdf",
     re.I,
 )
-VALIDATION_WEEKS = range(38, 50)
+# Official development window: 2026 W38-W50 inclusive.
+VALIDATION_WEEKS = range(38, 51)
 
 
 def _timestamp(value: str) -> datetime:
@@ -412,7 +413,8 @@ class WerArchive:
         raw = data.to_csv(index=False).encode()
         version = _digest(raw)
         _write_once(output / "wer_snapshots" / f"{version}.csv", raw)
-        status = dict(version=version, rows=len(data), pending=pending, complete=len(data) == 312)
+        expected = len(VALIDATION_WEEKS) * 26
+        status = dict(version=version, rows=len(data), pending=pending, complete=len(data) == expected)
         for name, payload in (("wer_actuals.csv", raw), ("wer_actuals.json", json.dumps(status).encode())):
             tmp = output / (name + ".tmp")
             tmp.write_bytes(payload)

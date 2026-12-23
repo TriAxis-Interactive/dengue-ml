@@ -71,7 +71,7 @@ def test_immutable_revisions_and_asof_snapshot(tmp_path):
     with pytest.raises(ValueError):
         archive.review(first.assign(cases=1, weekly_total=26).to_csv(index=False).encode())
     result = archive.snapshot(tmp_path / "out")
-    assert not result["complete"] and result["pending"] == list(range(39, 50))
+    assert not result["complete"] and result["pending"] == list(range(39, 51))
     assert len(pd.read_csv(tmp_path / "out/wer_actuals.csv")) == 26
     next(tmp_path.glob("raw/*.csv")).write_bytes(b"corrupt")
     with pytest.raises(ValueError, match="checksum"):

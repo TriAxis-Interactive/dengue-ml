@@ -33,6 +33,15 @@ def caption(week=38):
     return f"WEEKLY DENGUE UPDATE Week {week} ({start.day}th – {end.day}th {end:%B %Y})"
 
 
+def test_official_validation_window_is_shared():
+    from dengue_ml.data import actuals_source
+    from dengue_ml.forecasting.benchmark import WEEKS
+
+    assert list(actuals_source.VALIDATION_WEEKS) == list(range(38, 51))
+    assert list(ndcu.VALIDATION_WEEKS) == list(actuals_source.VALIDATION_WEEKS)
+    assert WEEKS == 13
+
+
 def test_caption_and_current_week_column():
     frame = ndcu.parse_table(caption(), table())
     assert set(frame.week) == {38}

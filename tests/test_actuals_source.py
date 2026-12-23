@@ -116,4 +116,4 @@ def test_load_train_cases_panel_repo_cut() -> None:
     train = load_train_cases_panel(DEFAULT_TRAIN_CASES_PATH)
     assert_at_most_epi_week(train, TRAIN_CUT_YEAR, TRAIN_CUT_WEEK)
     assert max_epi_week(train) <= (TRAIN_CUT_YEAR, TRAIN_CUT_WEEK)
-    assert DEFAULT_HOLDOUT_CASES_PATH.name == "weekly_cases_holdout_2026w38_49.csv"
+    assert DEFAULT_HOLDOUT_CASES_PATH.name == "weekly_cases_holdout_2026w38_50.csv"
