@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import httpx
 import pandas as pd
@@ -210,3 +212,43 @@ def build_processed_weekly_weather(
     )
     save_weekly_weather(weather, out_path, sample_path=sample_path)
     return weather
+
+
+def refresh_weekly_weather(cases: pd.DataFrame, path: Path = DEFAULT_WEEKLY_OUT) -> dict:
+    """Append only complete, observed weeks. A partial POWER response is retryable."""
+    calendar = case_week_calendar(cases)
+    codes = set(cases.rdhs_code)
+    existing = pd.DataFrame()
+    if path.exists():
+        existing = pd.read_csv(path, parse_dates=["start_date", "end_date"])
+        complete = existing.loc[existing.n_days.eq(7)].dropna(
+            subset=["rainfall_mm", "temp_c", "humidity_pct"]
+        )
+        covered = {start for start, rows in complete.groupby("start_date")
+                   if set(rows.rdhs_code) == codes and len(rows) == len(codes)}
+        calendar = calendar.loc[~calendar.start_date.isin(covered)]
+    if calendar.empty:
+        return {"weeks_added": 0}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Incomplete fetches must never be served by the permanent daily cache.
+    with TemporaryDirectory(dir=path.parent) as scratch:
+        centroids = load_rdhs_centroids(DEFAULT_CENTROIDS)
+        daily = fetch_daily_weather_for_centroids(
+            centroids.loc[centroids.rdhs_code.isin(codes)],
+            start=calendar.start_date.min(), end=calendar.end_date.max(), cache_dir=scratch,
+        )
+        if daily.duplicated(["rdhs_code", "date"]).any():
+            raise ValueError("duplicate POWER date")
+        clean = daily.dropna(subset=["PRECTOTCORR", "T2M", "RH2M"])
+        fresh = aggregate_daily_to_case_weeks(clean, calendar)
+        if (len(fresh) != len(calendar) * len(codes) or set(fresh.rdhs_code) != codes
+                or not fresh.n_days.eq(7).all()):
+            raise ValueError("incomplete weather; retry after NASA publishes the missing days")
+        fresh["available_at"] = datetime.now(timezone.utc).isoformat()
+        if not existing.empty:
+            kept = existing.loc[~existing.start_date.isin(calendar.start_date)]
+            fresh = pd.concat([kept, fresh], ignore_index=True)
+        tmp = Path(scratch) / "weekly.csv"
+        fresh.to_csv(tmp, index=False)
+        tmp.replace(path)
+    return {"weeks_added": len(calendar)}
