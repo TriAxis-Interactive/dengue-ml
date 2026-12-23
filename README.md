@@ -13,7 +13,7 @@ Results are published to **`dengue-backend`** only. Web and mobile apps never ca
 
 | Product | What it answers | Production model | Primary metric | Honest baseline |
 |---------|-----------------|------------------|----------------|-----------------|
-| **Forecast** | Next-week (and 2–4 week) case counts by district | **`hybrid_h1_naive`** (COVID years excluded from LightGBM train) | **MAE** (mean absolute error) | **Naïve** (last week’s count continues) |
+| **Forecast** | Next-week (and 2–4 week) case counts by district | **`hybrid_h1_naive`** (`hybrid-h1-naive-w50`) | **MAE** (mean absolute error) | **Naïve** (last week’s count continues) |
 | **CNN** | Label for each pending photo | **MobileNetV3** (`cnn_torch_v1`), fallback sklearn / heuristic | **Accuracy** (held-out test set) | Majority / heuristic fallback (ops only) |
 
 | Forecast champion (block MAE) | Value |
@@ -122,9 +122,36 @@ Published Module 2 rule: beat **naïve MAE** under this protocol. That justified
 | Features | **Cases-only** first. Weather ablation only if a cases-only candidate beats naïve. |
 | Metrics | Next-week **MAE** is primary. Report coverage; do not declare a winner on incomplete NDCU data. |
 | Labels | Train on the local 2006–W37 panel. Score and weekly-feed **NDCU suspected cases** from dengue.health.gov.lk. The two series are not interchangeable, so MAE includes the series break. |
-| Export bar | Stays **`hybrid_h1_naive`** until explicit promotion |
+| Export bar | **`hybrid_h1_naive`** is the selected production model after the W38–W50 comparison |
 
 Code: `python -m dengue_ml.forecasting.benchmark`, `run_cases_only_walk_forward`, zoo helpers in `dengue_ml.forecasting.zoo`.
+
+### Selected production model
+
+**`hybrid_h1_naive`** is the selected model for production work. The active registered version is **`hybrid-h1-naive-w50`**, fitted through 2026 W50 with cutoff 2026-12-07. Next-week RDHS MAE against NDCU suspected cases is the selection metric. Hybrid is the production choice because it has the most stable next-week error across the scored window: lowest median MAE and best mean weekly rank on W38–W50, and the lowest mean MAE on the NDCU weekly-refit weeks W39–W50.
+
+| Model | W38–W50 mean MAE | W38–W50 median MAE | W38–W50 mean rank | W39–W50 mean MAE | Weekly wins | Top-3 weeks |
+|-------|-----------------:|-------------------:|------------------:|-----------------:|------------:|------------:|
+| **`hybrid_h1_naive`** | 15.14 | **10.95** | **2.62** | **12.39** | **4** | **10** |
+| `dlinear` | **14.91** | 11.98 | 3.77 | 13.06 | 3 | 5 |
+| `lightgbm` | 15.53 | 11.29 | 3.62 | 12.74 | 0 | 8 |
+| `catboost` | 15.60 | 11.57 | 4.23 | 12.78 | 2 | 3 |
+| `xgboost` | 15.83 | 12.25 | 4.69 | 13.11 | 0 | 4 |
+| `ridge` | 16.30 | 13.35 | 5.00 | 13.68 | 1 | 3 |
+| `nhits` | 16.37 | 13.82 | 4.08 | 13.83 | 3 | 6 |
+
+Rejected candidates:
+
+| Model | Why it was not selected |
+|-------|-------------------------|
+| `ridge` | Highest mean rank. W38–W50 mean MAE 16.30 and W39–W50 mean MAE 13.68, both above hybrid. |
+| `lightgbm` | Closest cases-only alternative on W39–W50 mean MAE (12.74), with no weekly win and a weaker median and rank than hybrid. |
+| `xgboost` | No weekly win. W38–W50 mean MAE 15.83 and mean rank 4.69. |
+| `catboost` | Two weekly wins, but mean MAE, median MAE, and rank stay behind hybrid on both scored windows. |
+| `nhits` | Three weekly wins, with the highest W38–W50 mean MAE (16.37) and a large W39 error (16.89). |
+| `dlinear` | Lowest W38–W50 mean MAE only because W38 errors are much larger than later weeks. On W39–W50 its mean MAE is 13.06, and on W38–W50 its median MAE and mean rank are worse than hybrid. |
+
+Weeks 2–4 stay on last-observed persistence, matching the hybrid rule used at issue time.
 
 Deadline replay uses the **Sunday 23:00 Asia/Colombo** issue time. If reports are late, the next calendar week is predicted directly with an extra lead; late forecasts are not relabelled as live.
 
@@ -372,15 +399,15 @@ uv run python -m dengue_ml.forecasting.benchmark --deadline
 Production stays on a registered frozen model. Train and bootstrap are explicit. Issuance is allowed only on **Sunday 23:00–23:59 Asia/Colombo**. Default issue is a rehearsal; `--publish` is required to POST, and live scheduling is off until an operator enables it.
 
 ```bash
-uv run python -m dengue_ml.forecasting.weekly train --version hybrid-w37 --kind hybrid_h1_naive
-uv run python -m dengue_ml.forecasting.weekly bootstrap --version hybrid-w37
+uv run python -m dengue_ml.forecasting.weekly train --version hybrid-h1-naive-w50 --kind hybrid_h1_naive
+uv run python -m dengue_ml.forecasting.weekly bootstrap --version hybrid-h1-naive-w50
 uv run python -m dengue_ml.forecasting.weekly weather
 uv run python -m dengue_ml.forecasting.weekly issue
 uv run python -m dengue_ml.forecasting.weekly score
 uv run python -m dengue_ml.forecasting.weekly status
 ```
 
-Shadow a candidate with `issue --shadow VERSION`, compare, then `promote` or `rollback`. Do not promote from an incomplete NDCU window. Candidate training remains on the local panel through W37.
+The active production version is `hybrid-h1-naive-w50`. Shadow a candidate with `issue --shadow VERSION`, compare, then `promote` or `rollback`. Do not promote from an incomplete NDCU window. Candidate training remains on the local panel through W37.
 
 Scheduler examples: `scripts/cron_ops_daily.example.sh` / `.ps1` (`ndcu-poll`, `forecast-rehearsal`). Host cron must not pass `--publish` until promotion is explicitly authorised.
 
